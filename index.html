@@ -1,0 +1,1651 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#140d08">
+<meta name="description" content="Khám phá mê cung - game mê cung hang động 2D. Phát triển bởi Nayroda.">
+<meta name="author" content="Nayroda">
+<title>Khám phá mê cung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&display=swap">
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';document.head.appendChild(s)"></script>
+<style>
+/* Khám phá mê cung — phát triển bởi Nayroda */
+:root{
+  --night:#140d08; --rock:#2a1b11; --rock-2:#3b2718; --dirt:#6b4a2f;
+  --torch:#ffb347; --torch-hot:#ffe08a; --cream:#f6e7cf; --muted:#bfa58a;
+  --portal:#0f6a42; --portal-glow:#2fd38a; --danger:#ff7a6b; --hyena:#9dff5a;
+  --f-display:"Baloo 2","Nunito",system-ui,sans-serif;
+  --f-body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--night);color:var(--cream);font-family:var(--f-body);-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+#game,#welcome{touch-action:none}
+#lobby,#room{touch-action:pan-y;overflow-y:auto;-webkit-overflow-scrolling:touch}
+input{user-select:text;-webkit-user-select:text}
+#app{position:fixed;inset:0;overflow:hidden}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column}
+button{font-family:var(--f-display);cursor:pointer;border:0;color:inherit}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--torch-hot);outline-offset:2px}
+
+.btn{font-weight:800;font-size:clamp(16px,2.4vw,22px);padding:.45em 1.4em .35em;border-radius:999px;background:linear-gradient(180deg,#ffd27a,#f39a2c);color:#3a1d05;box-shadow:0 4px 0 #9a5512,0 8px 24px rgba(255,160,60,.25);transition:transform .08s,box-shadow .08s;letter-spacing:.02em}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #9a5512}
+.btn.ghost{background:rgba(255,255,255,.06);color:var(--cream);box-shadow:inset 0 0 0 2px rgba(246,231,207,.25)}
+.btn.green{background:linear-gradient(180deg,#53e3a0,#169761);color:#03291a;box-shadow:0 4px 0 #0b5a3a,0 8px 24px rgba(47,211,138,.25)}
+.btn.small{font-size:15px;padding:.35em 1em .25em}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.credit{font-family:var(--f-display);font-weight:700;letter-spacing:.06em;color:var(--muted);font-size:13px}
+.credit b{color:var(--torch);font-weight:800}
+
+/* welcome */
+#welcome{align-items:center;justify-content:center;text-align:center}
+#bgCanvas{position:absolute;inset:0;width:100%;height:100%}
+.welcome-inner{position:relative;display:flex;flex-direction:column;align-items:center;gap:clamp(8px,2.2vh,18px);padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+h1.title{font-family:var(--f-display);font-weight:800;margin:0;line-height:.9;font-size:clamp(44px,9vw,104px);color:var(--cream);text-shadow:0 0 30px rgba(255,170,70,.45),0 5px 0 #6b3b12,0 9px 0 #3a1f0a}
+h1.title span{display:block;color:var(--torch-hot)}
+.welcome-credit{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center}
+.pulse{animation:pulse 1.6s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.05)}}
+
+/* lobby */
+#lobby,#room{padding:calc(8px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));gap:8px}
+#lobby{background:radial-gradient(ellipse at 30% 0%,#3a2617 0%,var(--night) 70%)}
+.topbar{display:flex;align-items:center;gap:12px;flex:none}
+.topbar .logo{font-family:var(--f-display);font-weight:800;font-size:clamp(18px,2.6vw,26px);color:var(--torch-hot);line-height:1}
+.sp{flex:1}
+.lobby-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px}
+.panel{min-height:0;overflow:auto;background:linear-gradient(180deg,rgba(59,39,24,.85),rgba(42,27,17,.92));border-radius:18px;box-shadow:inset 0 0 0 2px rgba(255,179,71,.12),0 10px 30px rgba(0,0,0,.4);padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.panel h2{font-family:var(--f-display);font-weight:800;margin:0;font-size:clamp(16px,2.2vw,21px);line-height:1.1}
+.label{font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.name-row{display:flex;gap:12px;align-items:center}
+.name-row .col{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+#nameInput,#codeInput{font-family:var(--f-display);font-weight:700;font-size:19px;padding:.35em .7em .25em;border-radius:12px;border:2px solid rgba(246,231,207,.2);background:rgba(0,0,0,.35);color:var(--cream);width:100%}
+#nameInput.shake{animation:shake .35s;border-color:var(--danger)}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#previewCanvas{width:84px;height:84px;flex:none;border-radius:50%;background:radial-gradient(circle,rgba(255,179,71,.35),rgba(0,0,0,0) 70%)}
+.animals{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.animal{background:rgba(0,0,0,.28);border-radius:14px;padding:4px 2px 5px;display:flex;flex-direction:column;align-items:center;box-shadow:inset 0 0 0 2px transparent;transition:box-shadow .15s,background .15s}
+.animal canvas{width:52px;height:52px}
+.animal span{font-family:var(--f-body);font-weight:700;font-size:12px;color:var(--muted)}
+.animal[aria-pressed="true"]{background:rgba(255,179,71,.16);box-shadow:inset 0 0 0 2px var(--torch)}
+.animal[aria-pressed="true"] span{color:var(--torch-hot)}
+.tabs{display:flex;gap:6px;background:rgba(0,0,0,.3);padding:4px;border-radius:999px;flex:none}
+.tab{flex:1;font-weight:800;font-size:clamp(14px,1.9vw,17px);padding:.35em .6em .25em;border-radius:999px;background:transparent;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--torch);color:#3a1d05}
+.pane{display:flex;flex-direction:column;gap:10px}
+.levels{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.lvl{aspect-ratio:1;max-width:100%;border-radius:14px;background:radial-gradient(circle at 50% 35%,#5b3e26,#2c1c11);box-shadow:inset 0 0 0 2px rgba(255,179,71,.25);display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800;font-size:clamp(18px,2.6vw,26px);line-height:1}
+.lvl small{font-family:var(--f-body);font-size:10px;font-weight:700;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums}
+.lvl.done{box-shadow:inset 0 0 0 2px var(--torch)}
+.lvl.locked{opacity:.4;cursor:not-allowed}
+.lvl svg{width:16px;height:16px}
+.hint{font-size:13px;color:var(--muted);line-height:1.45;margin:0}
+.hint b{color:var(--cream)}
+.room-cards{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.card{background:rgba(0,0,0,.25);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.card h3{margin:0;font-family:var(--f-display);font-weight:800;font-size:17px}
+#codeInput{letter-spacing:.4em;text-align:center;font-size:24px;font-variant-numeric:tabular-nums}
+.msg{font-size:13px;color:var(--danger);min-height:1em;margin:0}
+.msg.ok{color:var(--portal-glow)}
+.lobby-foot{flex:none;text-align:center}
+
+/* room */
+#room{background:radial-gradient(ellipse at 50% 0%,#123b2a 0%,var(--night) 65%)}
+.room-grid{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:12px}
+.code-box{align-items:center;justify-content:center;text-align:center}
+.code{font-family:var(--f-display);font-weight:800;font-size:clamp(54px,10vw,96px);letter-spacing:.12em;line-height:1;color:var(--torch-hot);text-shadow:0 0 24px rgba(255,200,90,.4);font-variant-numeric:tabular-nums}
+.players{display:flex;flex-direction:column;gap:6px}
+.player{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.25);border-radius:12px;padding:4px 10px}
+.player canvas{width:40px;height:40px;flex:none}
+.player .pn{flex:1;min-width:0;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pill{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;background:rgba(255,179,71,.18);color:var(--torch);white-space:nowrap}
+.pill.you{background:rgba(47,211,138,.18);color:var(--portal-glow)}
+.host-ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.scale-info{display:flex;flex-wrap:wrap;gap:6px}
+.scale-info span{font-size:12px;font-weight:800;padding:3px 10px;border-radius:999px;background:rgba(0,0,0,.35);color:var(--cream)}
+.scale-info span.hy{color:var(--hyena)}
+select{font-family:var(--f-display);font-weight:700;font-size:15px;padding:.3em .6em;border-radius:10px;background:rgba(0,0,0,.4);color:var(--cream);border:2px solid rgba(246,231,207,.2)}
+
+/* game */
+#game{background:#000}
+#gameCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{flex-wrap:wrap;position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;align-items:center;gap:8px;pointer-events:none}
+.hud > *{pointer-events:auto}
+.chip{font-family:var(--f-display);font-weight:800;background:rgba(0,0,0,.55);padding:3px 12px 1px;border-radius:999px;font-size:16px;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:6px;white-space:nowrap}
+.chip svg{width:20px;height:20px;margin-top:-2px}
+.chip.hy{color:var(--hyena)}
+.iconbtn{width:40px;height:40px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center;box-shadow:inset 0 0 0 2px rgba(246,231,207,.2)}
+.iconbtn svg{width:20px;height:20px}
+.actions{position:absolute;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(30px + env(safe-area-inset-bottom,0px));display:flex;gap:14px;align-items:flex-end}
+.act{width:74px;height:74px;border-radius:50%;background:rgba(0,0,0,.55);box-shadow:inset 0 0 0 3px rgba(255,179,71,.45);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;font-size:11px;font-weight:800;color:var(--cream);position:relative}
+.act svg{width:32px;height:32px}
+.act .cnt{position:absolute;top:-4px;right:-4px;background:var(--torch);color:#3a1d05;border-radius:999px;min-width:22px;height:22px;display:grid;place-items:center;font-size:13px;padding:0 5px}
+.act.off{box-shadow:inset 0 0 0 3px rgba(157,255,90,.6)}
+.act:disabled{opacity:.4}
+.act:active{transform:scale(.94)}
+.game-credit{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(6px + env(safe-area-inset-bottom,0px));pointer-events:none;opacity:.75;white-space:nowrap}
+.move-hint{position:absolute;left:max(16px,env(safe-area-inset-left,0px));bottom:calc(34px + env(safe-area-inset-bottom,0px));font-size:13px;font-weight:700;color:var(--muted);background:rgba(0,0,0,.5);padding:6px 12px;border-radius:12px;pointer-events:none;transition:opacity .6s;max-width:40vw;line-height:1.35}
+.toast{position:absolute;left:50%;top:calc(58px + env(safe-area-inset-top,0px));transform:translateX(-50%);font-family:var(--f-display);font-weight:800;font-size:clamp(15px,2.3vw,21px);background:rgba(0,0,0,.65);padding:6px 18px 3px;border-radius:999px;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .25s;max-width:94vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{opacity:1}
+.toast.green{color:var(--portal-glow)}
+.toast.red{color:var(--danger)}
+.joy-base{position:absolute;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.08),rgba(255,255,255,.02));box-shadow:inset 0 0 0 2px rgba(255,255,255,.18);pointer-events:none}
+.joy-knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#ffe1a3,#e48a24);box-shadow:0 4px 12px rgba(0,0,0,.5)}
+.respawn{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;background:radial-gradient(circle,rgba(120,0,0,.25),rgba(0,0,0,.6))}
+.respawn h2{font-family:var(--f-display);font-weight:800;margin:0;font-size:clamp(26px,5vw,44px);color:var(--danger)}
+.respawn .n{font-family:var(--f-display);font-weight:800;font-size:clamp(60px,12vw,110px);line-height:1;color:var(--cream)}
+.overlay{position:absolute;inset:0;background:rgba(10,6,3,.78);display:flex;align-items:center;justify-content:center;padding:16px}
+.dialog{background:linear-gradient(180deg,#3b2718,#22160d);border-radius:22px;padding:18px 26px 14px;box-shadow:inset 0 0 0 2px rgba(255,179,71,.25),0 20px 50px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:min(520px,92vw);max-height:94%;overflow:auto}
+.dialog h2{margin:0;font-family:var(--f-display);font-weight:800;font-size:clamp(24px,4vw,36px);color:var(--torch-hot);line-height:1.05}
+.dialog h2.bad{color:var(--danger)}
+.dialog p{margin:0;color:var(--muted)}
+.dialog .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.result-list{display:flex;flex-direction:column;gap:5px;width:100%;min-width:240px}
+.big-stat{font-family:var(--f-display);font-weight:800;font-size:30px;font-variant-numeric:tabular-nums}
+.vignette{position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 0 120px 40px rgba(200,0,0,.55);opacity:0;transition:opacity .2s}
+
+.play-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+@media (orientation:portrait) and (max-width:900px){
+  .lobby-grid,.room-grid{grid-template-columns:minmax(0,1fr);flex:none}
+  .panel{overflow:visible}
+  .levels{grid-template-columns:repeat(5,minmax(0,1fr))}
+  .code{font-size:clamp(48px,16vw,80px)}
+  .chip{font-size:14px;padding:2px 9px 0}
+  .chip svg{width:17px;height:17px}
+  #hudInfo{max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+  .toast{top:calc(96px + env(safe-area-inset-top,0px));white-space:normal;text-align:center;border-radius:16px}
+  .move-hint{max-width:46vw}
+}
+@media (max-width:520px){.room-cards{grid-template-columns:minmax(0,1fr)}}
+@media (max-height:420px){.panel{padding:8px 10px;gap:7px}.animal canvas{width:40px;height:40px}#previewCanvas{width:64px;height:64px}.lvl small{display:none}.act{width:62px;height:62px}.act svg{width:26px;height:26px}}
+@media (prefers-reduced-motion:reduce){.pulse{animation:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- CHÀO MỪNG -->
+  <section class="screen" id="welcome">
+    <canvas id="bgCanvas"></canvas>
+    <div class="welcome-inner">
+      <h1 class="title">Khám phá<span>mê cung</span></h1>
+      <button class="btn pulse" id="btnContinue">Tiếp tục</button>
+    </div>
+    <div class="welcome-credit credit">phát triển bởi <b>Nayroda</b></div>
+  </section>
+
+  <!-- SẢNH CHỜ -->
+  <section class="screen" id="lobby" hidden>
+    <div class="topbar">
+      <div class="logo">Khám phá mê cung</div>
+      <div class="sp"></div>
+      <div class="credit">phát triển bởi <b>Nayroda</b></div>
+    </div>
+    <div class="lobby-grid">
+      <div class="panel">
+        <h2>Nhà thám hiểm</h2>
+        <div class="name-row">
+          <canvas id="previewCanvas" width="168" height="168"></canvas>
+          <div class="col">
+            <label class="label" for="nameInput">Tên của bạn</label>
+            <input id="nameInput" maxlength="14" autocomplete="off" placeholder="Nhập tên...">
+          </div>
+        </div>
+        <div class="label">Chọn nhân vật</div>
+        <div class="animals" id="animals"></div>
+      </div>
+      <div class="panel">
+        <div class="tabs" role="tablist">
+          <button class="tab" role="tab" id="tabLevel" aria-selected="true">Chơi theo level</button>
+          <button class="tab" role="tab" id="tabRoom" aria-selected="false">Chơi tạo phòng</button>
+        </div>
+        <div class="pane" id="paneLevel">
+          <div class="play-row"><button class="btn" id="btnPlayCur">Chơi level 1</button><span class="hint" id="lvlNote"></span></div>
+          <p class="hint">Có 100 level, mỗi lần chơi là một mê cung mới. Vượt qua level 100 là phá đảo! Hang càng sâu càng nhiều linh cẩu. Bị cắn là chơi lại level. Mẹo: <b>tắt đuốc và đứng yên</b> để linh cẩu không đuổi theo, <b>ném xương</b> về hướng đang đi để dụ, dụ chúng vào <b>tơ nhện</b>.</p>
+          <div class="levels" id="levels"></div>
+        </div>
+        <div class="pane" id="paneRoom" hidden>
+          <div class="room-cards">
+            <div class="card">
+              <h3>Tạo phòng mới</h3>
+              <p class="hint">Nhận mã 4 số rồi gửi cho bạn bè.</p>
+              <button class="btn green small" id="btnCreate">Tạo phòng</button>
+            </div>
+            <div class="card">
+              <h3>Vào phòng bạn bè</h3>
+              <input id="codeInput" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off" aria-label="Mã phòng 4 số">
+              <button class="btn small" id="btnJoin">Vào phòng</button>
+            </div>
+          </div>
+          <p class="msg" id="roomMsg"></p>
+          <p class="hint">Mỗi người thêm vào phòng: mê cung to thêm 1 lần, cần thêm 5 sao và thêm linh cẩu. Cả đội thoát thì phòng lên level mới (tối đa 100) với mê cung mới, to hơn và nhiều linh cẩu hơn. Bị cắn thì chờ 3 giây để hồi sinh ở chỗ ngẫu nhiên.</p>
+        </div>
+      </div>
+    </div>
+    <div class="lobby-foot credit">© Khám phá mê cung · phát triển bởi <b>Nayroda</b></div>
+  </section>
+
+  <!-- PHÒNG CHỜ -->
+  <section class="screen" id="room" hidden>
+    <div class="topbar">
+      <button class="btn ghost small" id="btnLeave">Rời phòng</button>
+      <div class="sp"></div>
+      <div class="credit">phát triển bởi <b>Nayroda</b></div>
+    </div>
+    <div class="room-grid">
+      <div class="panel code-box">
+        <div class="label">Mã phòng</div>
+        <div class="code" id="roomCode">----</div>
+        <button class="btn ghost small" id="btnCopy">Sao chép mã</button>
+        <p class="hint" id="roomStatus">Đang kết nối...</p>
+      </div>
+      <div class="panel">
+        <h2>Người chơi <span id="pCount" class="pill">0/6</span></h2>
+        <div class="players" id="playerList"></div>
+        <div class="scale-info" id="scaleInfo"></div>
+        <div class="host-ctl" id="hostCtl" hidden>
+          <label class="label" for="sizeSel">Mê cung</label>
+          <select id="sizeSel"><option value="0">Nhỏ</option><option value="1" selected>Vừa</option><option value="2">Lớn</option></select>
+          <button class="btn green small" id="btnStart">Bắt đầu</button>
+        </div>
+        <p class="hint" id="waitHost">Chờ chủ phòng bắt đầu...</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRONG GAME -->
+  <section class="screen" id="game" hidden>
+    <canvas id="gameCanvas"></canvas>
+    <div class="vignette" id="vignette"></div>
+    <div class="hud">
+      <div class="chip" id="hudStars"></div>
+      <div class="chip" id="hudInfo">Level 1</div>
+      <div class="chip" id="hudTime">0:00</div>
+      <div class="chip hy" id="hudHy"></div>
+      <div class="sp"></div>
+      <button class="iconbtn" id="btnSound" aria-label="Bật/tắt âm thanh"></button>
+      <button class="iconbtn" id="btnPause" aria-label="Tạm dừng"><svg viewBox="0 0 20 20"><rect x="4" y="3" width="4" height="14" rx="1.5" fill="#f6e7cf"/><rect x="12" y="3" width="4" height="14" rx="1.5" fill="#f6e7cf"/></svg></button>
+    </div>
+    <div class="toast" id="toast"></div>
+    <div class="move-hint" id="moveHint">Chạm và kéo trên màn hình để di chuyển</div>
+    <div class="actions">
+      <button class="act" id="btnBone" aria-label="Ném xương"><svg viewBox="0 0 32 32"><path d="M9 6a3.2 3.2 0 00-3 4.4A3.2 3.2 0 006 16.5a3.2 3.2 0 004.6-1.2l6.1 6.1a3.2 3.2 0 001.2 4.6 3.2 3.2 0 006.1 0 3.2 3.2 0 004.4-3 3.2 3.2 0 00-4.5-3.3l-6.1-6.1A3.2 3.2 0 009 6z" fill="#f6ecd8" stroke="#bfa58a" stroke-width="1.2"/></svg>Ném xương<span class="cnt" id="boneCnt">1</span></button>
+      <button class="act" id="btnTorch" aria-label="Tắt đuốc"><svg viewBox="0 0 32 32"><path d="M14 13h4l-1.2 15h-1.6z" fill="#8a5a2b"/><path id="torchFlame" d="M16 3c3 3.5 5 5.5 4 8.5-.6 1.8-2.2 2.5-4 2.5s-3.4-.7-4-2.5c-1-3 1-5 4-8.5z" fill="#ffb347"/></svg><span id="torchLbl">Tắt đuốc</span></button>
+    </div>
+    <div class="game-credit credit">phát triển bởi <b>Nayroda</b></div>
+    <div class="joy-base" id="joy" hidden><div class="joy-knob" id="joyKnob"></div></div>
+    <div class="respawn" id="respawnOv" hidden><h2>Bị linh cẩu cắn!</h2><p class="credit">Hồi sinh sau</p><div class="n" id="respawnN">3</div></div>
+
+    <div class="overlay" id="pauseOv" hidden>
+      <div class="dialog">
+        <h2>Tạm dừng</h2>
+        <p id="pauseNote"></p>
+        <div class="row">
+          <button class="btn" id="btnResume">Chơi tiếp</button>
+          <button class="btn ghost" id="btnQuit">Thoát</button>
+        </div>
+        <div class="credit">phát triển bởi <b>Nayroda</b></div>
+      </div>
+    </div>
+
+    <div class="overlay" id="winOv" hidden>
+      <div class="dialog">
+        <h2 id="winTitle">Thoát khỏi hang!</h2>
+        <div class="big-stat" id="winTime">0:00</div>
+        <p id="winSub"></p>
+        <div class="result-list" id="resultList"></div>
+        <div class="row" id="winBtns"></div>
+        <div class="credit">phát triển bởi <b>Nayroda</b></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+
+<script>
+/* Khám phá mê cung — phát triển bởi Nayroda */
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const T = 48;               // kích thước 1 ô (px thế giới)
+const PLAYER_SPEED = 170;
+const HY_CHASE = 150;       // chậm hơn người chơi một chút
+const HY_WANDER = 72;
+const MAX_PLAYERS = 6;
+const PEER_PREFIX = 'kpmc-nayroda-';
+const STAR_SVG = '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.2 6.1 20.4l1.3-6.5L2.5 9.3l6.6-.8z" fill="#ffd34d" stroke="#fff2b0" stroke-width="1.2" stroke-linejoin="round"/></svg>';
+const EYE_SVG = '<svg viewBox="0 0 24 24"><circle cx="7" cy="12" r="3.4" fill="#9dff5a"/><circle cx="17" cy="12" r="3.4" fill="#9dff5a"/></svg>';
+
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem('kpmc_'+k); return v==null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem('kpmc_'+k, JSON.stringify(v)); }catch(e){} }
+};
+
+// seed ngẫu nhiên, không trùng với các map đã chơi
+function freshSeed(){
+  let used = store.get('seeds', []); if (!Array.isArray(used)) used = [];
+  let sd;
+  do { sd = ((Math.random()*4294967295) ^ (Date.now() & 0xffffffff)) >>> 0; } while (!sd || used.includes(sd));
+  used.push(sd); if (used.length > 500) used = used.slice(-500);
+  store.set('seeds', used);
+  return sd;
+}
+
+/* ================= NHÂN VẬT ================= */
+const ANIMALS = [
+  {name:'Mèo cam', body:'#f4a54a', belly:'#fde3bf', ear:'pointy', earIn:'#f7b9a8', limb:'#e08e33', stripes:'#c9712a'},
+  {name:'Cún con', body:'#e9c99c', belly:'#fff4e2', ear:'floppy', earC:'#9b6b43', limb:'#d4b07e', muzzle:'#fff4e2'},
+  {name:'Thỏ trắng', body:'#f4f1f6', belly:'#ffffff', ear:'long', earIn:'#f6b6c8', limb:'#e3dfe8'},
+  {name:'Gấu nâu', body:'#9a6a43', belly:'#d9b48a', ear:'round', earIn:'#d9b48a', limb:'#86593a', muzzle:'#d9b48a'},
+  {name:'Gấu trúc', body:'#f7f7f7', belly:'#ffffff', ear:'round', earIn:'#222', earC:'#222', limb:'#262626', patch:true},
+  {name:'Cáo nhỏ', body:'#ef7a36', belly:'#fff1e3', ear:'pointy', earIn:'#3a2416', limb:'#3a2416', muzzle:'#fff6ec', tail:true},
+  {name:'Heo hồng', body:'#f7b4c4', belly:'#fdd7e1', ear:'small', earIn:'#e98ea5', limb:'#ee9db1', snout:true},
+  {name:'Ếch xanh', body:'#7cc46a', belly:'#e5f5c8', ear:'frog', limb:'#5ea84d'}
+];
+function ell(c, x, y, rx, ry, rot=0){ c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, Math.PI*2); c.fill(); }
+function circ(c, x, y, r){ c.beginPath(); c.arc(x, y, r, 0, Math.PI*2); c.fill(); }
+function tri(c, a, b, d){ c.beginPath(); c.moveTo(a[0],a[1]); c.lineTo(b[0],b[1]); c.lineTo(d[0],d[1]); c.closePath(); c.fill(); }
+
+function drawAnimal(c, x, y, size, ai, face, phase, moving, t, torchOn=true){
+  const A = ANIMALS[ai] || ANIMALS[0];
+  const k = size/13;
+  const bob = moving ? -Math.abs(Math.sin(phase))*2 : Math.sin(t*2.2)*0.5;
+  const swing = moving ? Math.sin(phase)*3.5 : 0;
+  c.save();
+  c.translate(x, y); c.scale(face*k, k);
+  c.fillStyle = 'rgba(0,0,0,.35)'; ell(c, 0, 18, 13, 3.5);
+  c.translate(0, bob);
+  if (A.tail){ c.fillStyle = A.body; ell(c, -13, 8, 8, 4.5, -0.6); c.fillStyle = A.muzzle; ell(c, -19, 4, 3.5, 2.6, -0.6); }
+  if (ai === 2){ c.fillStyle = '#fff'; circ(c, -10, 11, 3.5); }
+  c.fillStyle = A.limb; ell(c, -5 + swing, 16, 5, 3.4); ell(c, 5 - swing, 16, 5, 3.4);
+  circ(c, -10, 7 + swing*0.3, 3.8);
+  c.fillStyle = A.body; ell(c, 0, 8, 10, 9);
+  c.fillStyle = A.belly; ell(c, 1.5, 10, 6, 5.5);
+  if (A.ear === 'pointy'){ c.fillStyle = A.body; tri(c,[-12,-12],[-9,-24],[-2,-17]); tri(c,[2,-18],[9,-25],[12,-12]); c.fillStyle = A.earIn; tri(c,[-10,-14],[-8.5,-21],[-4.5,-17]); tri(c,[4,-18],[8.5,-22],[10,-14]); }
+  if (A.ear === 'small'){ c.fillStyle = A.body; tri(c,[-12,-11],[-11,-21],[-4,-16]); tri(c,[3,-17],[10,-21],[12,-11]); c.fillStyle = A.earIn; tri(c,[-10.5,-13],[-10,-18],[-6,-15.5]); tri(c,[5,-16],[9.5,-18.5],[10.5,-13]); }
+  if (A.ear === 'long'){ c.fillStyle = A.body; ell(c, -5, -25, 3.8, 10, -0.15); ell(c, 5, -26, 3.8, 10, 0.2); c.fillStyle = A.earIn; ell(c, -5, -25, 1.8, 7, -0.15); ell(c, 5, -26, 1.8, 7, 0.2); }
+  if (A.ear === 'round'){ c.fillStyle = A.earC || A.body; circ(c, -9, -16, 5.2); circ(c, 9, -16, 5.2); c.fillStyle = A.earIn; circ(c, -9, -16, 2.6); circ(c, 9, -16, 2.6); }
+  if (A.ear === 'frog'){ c.fillStyle = A.body; circ(c, -3, -17, 5.5); circ(c, 7, -17, 5.5); }
+  c.fillStyle = A.body; circ(c, 0, -6, 13);
+  if (A.muzzle){ c.fillStyle = A.muzzle; ell(c, 4, -1, 7, 5); }
+  if (A.stripes){ c.strokeStyle = A.stripes; c.lineWidth = 1.6; c.lineCap='round'; for (const sx of [-2,2,6]){ c.beginPath(); c.moveTo(sx,-18); c.lineTo(sx+0.5,-14); c.stroke(); } }
+  if (A.ear === 'floppy'){ c.fillStyle = A.earC; ell(c, -11, -6, 4, 8.5, 0.3); ell(c, 12, -6, 4, 8.5, -0.3); }
+  if (A.patch){ c.fillStyle = '#222'; ell(c, 0, -7, 3.6, 4.4, 0.4); ell(c, 8, -7, 3.6, 4.4, -0.4); }
+  const ey = A.ear === 'frog' ? -17 : -7;
+  const ex1 = A.ear === 'frog' ? -3 : 0, ex2 = A.ear === 'frog' ? 7 : 8;
+  if (A.ear === 'frog'){ c.fillStyle = '#fff'; circ(c, ex1, ey, 3.6); circ(c, ex2, ey, 3.6); }
+  const blink = (Math.sin(t*1.3 + ai) > 0.985);
+  c.fillStyle = A.patch ? '#fff' : '#1b120c';
+  if (blink){ c.fillRect(ex1-2, ey, 4, 1.2); c.fillRect(ex2-2, ey, 4, 1.2); }
+  else { ell(c, ex1+0.6, ey, 2, 2.7); ell(c, ex2+0.6, ey, 2, 2.7); c.fillStyle = A.patch ? '#1b120c' : '#fff'; circ(c, ex1+1.2, ey-1, 0.9); circ(c, ex2+1.2, ey-1, 0.9); }
+  c.fillStyle = 'rgba(255,110,130,.45)'; ell(c, -4, -1.5, 2.6, 1.6); ell(c, 11, -1.5, 2.2, 1.6);
+  if (A.snout){ c.fillStyle = '#ee8fa8'; ell(c, 5, -1.5, 4, 3); c.fillStyle = '#b55a72'; circ(c, 3.6, -1.5, 0.9); circ(c, 6.4, -1.5, 0.9); }
+  else {
+    c.fillStyle = (ai===1||ai===3||ai===4||ai===5) ? '#1b120c' : '#e0798f'; ell(c, 4.5, -3, 1.6, 1.2);
+    c.strokeStyle = '#5a2d1c'; c.lineWidth = 1; c.beginPath(); c.moveTo(2.6,-1); c.quadraticCurveTo(3.5,0.4,4.5,-1); c.quadraticCurveTo(5.5,0.4,6.4,-1); c.stroke();
+  }
+  c.strokeStyle = '#6e4322'; c.lineWidth = 2.6; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(11, 9); c.lineTo(15, -9); c.stroke();
+  c.fillStyle = '#4a2c15'; ell(c, 15.2, -10, 2.6, 2);
+  c.fillStyle = A.limb; circ(c, 11.5, 5, 4.2);
+  if (torchOn){
+    const fl = Math.sin(t*18 + ai)*0.8 + Math.sin(t*11)*0.6;
+    c.fillStyle = 'rgba(255,120,30,.9)'; ell(c, 15.5, -15 + fl*0.3, 4.2 + fl*0.3, 6.5 + fl*0.5);
+    c.fillStyle = 'rgba(255,215,90,.95)'; ell(c, 15.6, -14 + fl*0.2, 2.4, 4);
+    c.fillStyle = 'rgba(255,255,220,.9)'; ell(c, 15.6, -13, 1.1, 2);
+  } else {
+    c.fillStyle = 'rgba(255,90,30,.7)'; circ(c, 15.4, -11.5, 1.4);
+    c.strokeStyle = 'rgba(200,200,200,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(15.4,-13); c.quadraticCurveTo(13,-17,16,-21); c.stroke();
+  }
+  c.restore();
+  return { x: x + face*15.5*k, y: y + (-15 + bob)*k };
+}
+
+/* ================= LINH CẨU ================= */
+// mode: 0 ngủ, 1 lang thang, 2 đuổi, 3 dính tơ, 4 đi tới xương, 5 gặm xương, 6 mệt
+function drawHyena(c, x, y, face, phase, mode, t){
+  c.save(); c.translate(x, y); c.scale(face, 1);
+  const moving = mode === 1 || mode === 2 || mode === 4;
+  const sw = moving ? Math.sin(phase)*3 : 0;
+  const crouch = (mode === 0) ? 6 : (mode === 6 ? 2 : 0);
+  c.fillStyle = 'rgba(0,0,0,.4)'; ell(c, 0, 15, 20, 4);
+  c.translate(0, crouch);
+  // đuôi
+  c.strokeStyle = '#7d6a50'; c.lineWidth = 3; c.lineCap = 'round';
+  c.beginPath(); c.moveTo(-15,-2); c.quadraticCurveTo(-21, 0 + Math.sin(t*8)*2, -21, 7); c.stroke();
+  c.fillStyle = '#2e241a'; ell(c, -21, 8, 2.6, 3.6);
+  // chân
+  c.fillStyle = '#6c5b44';
+  if (mode !== 0){
+    c.fillRect(-12 + sw*0.6, 2, 4, 11 - crouch); c.fillRect(-7 - sw*0.6, 2, 4, 11 - crouch);
+    c.fillRect(6 - sw*0.6, 0, 4, 13 - crouch); c.fillRect(11 + sw*0.6, 0, 4, 13 - crouch);
+    c.fillStyle = '#2e241a';
+    for (const lx of [-12 + sw*0.6, -7 - sw*0.6, 6 - sw*0.6, 11 + sw*0.6]) c.fillRect(lx-0.5, 12 - crouch, 5, 2.5);
+  }
+  // thân dốc xuống phía sau
+  c.fillStyle = '#a08a68'; ell(c, -5, 1, 13, 8, 0.15);
+  c.fillStyle = '#ac9672'; ell(c, 8, -3, 10, 10);
+  // đốm
+  c.fillStyle = '#4a3b2b';
+  for (const [sx,sy,r] of [[-10,0,2],[-5,-3,1.8],[-1,3,2.2],[4,-6,1.6],[9,1,2],[-13,4,1.5],[2,-1,1.4],[12,-5,1.5]]) circ(c, sx, sy, r);
+  // bờm
+  c.fillStyle = '#3a2d20';
+  c.beginPath(); c.moveTo(-10,-6); c.quadraticCurveTo(2,-15,14,-12); c.lineTo(14,-9); c.quadraticCurveTo(2,-11,-10,-3); c.closePath(); c.fill();
+  // đầu
+  const hy = mode === 5 ? 4 : 0; // cúi đầu gặm xương
+  c.fillStyle = '#ac9672'; circ(c, 16, -9 + hy, 8);
+  c.fillStyle = '#6b5a45'; ell(c, 23, -6 + hy, 6.5, 4.2);
+  c.fillStyle = '#111'; ell(c, 28.5, -7 + hy, 2, 1.6);
+  c.fillStyle = '#3a2d20'; circ(c, 11.5, -17 + hy, 3.6); circ(c, 17, -18 + hy, 3.6);
+  c.fillStyle = '#7a6550'; circ(c, 11.5, -17 + hy, 1.6); circ(c, 17, -18 + hy, 1.6);
+  // hốc mắt
+  c.fillStyle = '#1a140e'; ell(c, 17.5, -11 + hy, 2.8, 2.2); ell(c, 21, -11.5 + hy, 2.2, 1.9);
+  // miệng
+  if (mode === 2){
+    c.fillStyle = '#5a1010'; ell(c, 24, -2.5, 5, 2.4);
+    c.fillStyle = '#fff'; for (let i=0; i<4; i++) tri(c,[20+i*2.2,-4.5],[21.1+i*2.2,-2.4],[22.2+i*2.2,-4.5]);
+  } else if (mode === 6){
+    c.fillStyle = '#e86d7a'; ell(c, 25, -1, 2.2, 3.4);
+  }
+  if (mode === 5){
+    c.fillStyle = '#f6ecd8'; ell(c, 27, -1 + hy, 6, 1.8); circ(c, 21.5, -2 + hy, 2); circ(c, 32.5, -2 + hy, 2);
+  }
+  c.restore();
+  if (mode === 0){ // ngủ: zzz
+    c.save(); c.fillStyle = 'rgba(230,230,255,.8)'; c.font = '800 12px "Baloo 2", sans-serif';
+    c.fillText('z', x + face*12, y - 22 - (t*10 % 8)); c.font = '800 9px "Baloo 2", sans-serif'; c.fillText('z', x + face*18, y - 30 - (t*10 % 6)); c.restore();
+  }
+  if (mode === 3){ // dính tơ
+    c.save(); c.strokeStyle = 'rgba(240,240,248,.75)'; c.lineWidth = 1;
+    c.beginPath(); for (let i=0; i<7; i++){ const a = i/7*Math.PI*2; c.moveTo(x, y-2); c.lineTo(x+Math.cos(a)*22, y-2+Math.sin(a)*16); }
+    for (const r of [8,15]){ for (let i=0; i<=7; i++){ const a = i/7*Math.PI*2; const px = x+Math.cos(a)*r*1.3, py = y-2+Math.sin(a)*r; i?c.lineTo(px,py):c.moveTo(px,py); } }
+    c.stroke(); c.restore();
+  }
+}
+function hyenaEyes(h){
+  const hy = h.m === 5 ? 4 : 0, cr = h.m === 0 ? 6 : (h.m === 6 ? 2 : 0);
+  return [[h.x + h.f*17.5, h.y - 11 + hy + cr], [h.x + h.f*21, h.y - 11.5 + hy + cr]];
+}
+function drawEyes(c, h, t, zoom){
+  if (h.m === 0) return; // đang ngủ, nhắm mắt
+  const chase = h.m === 2;
+  const a = (h.m === 3 || h.m === 6) ? 0.55 : 1;
+  for (const [ex, ey] of hyenaEyes(h)){
+    const r = (chase ? 11 : 8);
+    const g = c.createRadialGradient(ex, ey, 0, ex, ey, r);
+    g.addColorStop(0, `rgba(170,255,100,${0.9*a})`); g.addColorStop(0.35, `rgba(80,255,60,${0.45*a})`); g.addColorStop(1, 'rgba(40,200,40,0)');
+    c.fillStyle = g; circ(c, ex, ey, r);
+    c.fillStyle = `rgba(225,255,190,${a})`; circ(c, ex, ey, chase ? 1.9 : 1.5);
+  }
+}
+
+/* ================= TẠO MÊ CUNG ================= */
+function rng(seed){ let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const DIRS = [[1,0],[-1,0],[0,1],[0,-1]];
+
+function genLevel(cols, rows, seed, nStars, nHy, nBones){
+  const R = rng(seed);
+  const W = cols*2+1, H = rows*2+1;
+  const g = new Uint8Array(W*H).fill(1);
+  const vis = new Uint8Array(cols*rows);
+  const st = [[0,0]]; vis[0] = 1; g[W+1] = 0;
+  while (st.length){
+    const [cx, cy] = st[st.length-1];
+    const nb = [];
+    for (const [dx,dy] of DIRS){ const nx = cx+dx, ny = cy+dy; if (nx>=0 && ny>=0 && nx<cols && ny<rows && !vis[ny*cols+nx]) nb.push([nx,ny,dx,dy]); }
+    if (!nb.length){ st.pop(); continue; }
+    const [nx,ny,dx,dy] = nb[Math.floor(R()*nb.length)];
+    vis[ny*cols+nx] = 1; g[(2*cy+1+dy)*W + (2*cx+1+dx)] = 0; g[(2*ny+1)*W + (2*nx+1)] = 0;
+    st.push([nx,ny]);
+  }
+  // thêm vòng lặp để có đường vòng cắt đuôi linh cẩu
+  for (let y=1; y<H-1; y++) for (let x=1; x<W-1; x++){
+    if (!g[y*W+x]) continue;
+    if (((x%2===0 && y%2===1) || (x%2===1 && y%2===0)) && R() < 0.09) g[y*W+x] = 0;
+  }
+  const floor = (x,y) => x>=0 && y>=0 && x<W && y<H && !g[y*W+x];
+  const dist = new Int32Array(W*H).fill(-1);
+  const q = [[1,1]]; dist[W+1] = 0;
+  for (let i=0; i<q.length; i++){ const [x,y] = q[i]; for (const [dx,dy] of DIRS){ const nx=x+dx, ny=y+dy; if (floor(nx,ny) && dist[ny*W+nx] < 0){ dist[ny*W+nx] = dist[y*W+x]+1; q.push([nx,ny]); } } }
+  const cells = [];
+  for (let cy=0; cy<rows; cy++) for (let cx=0; cx<cols; cx++){
+    const x=2*cx+1, y=2*cy+1; let n=0;
+    for (const [dx,dy] of DIRS) if (floor(x+dx,y+dy)) n++;
+    cells.push({x, y, d: dist[y*W+x], dead: n===1});
+  }
+  const maxD = Math.max(...cells.map(c=>c.d));
+  const used = new Set(['1,1']);
+  const key = c => c.x+','+c.y;
+  const shuffle = arr => { for (let i=arr.length-1; i>0; i--){ const j = Math.floor(R()*(i+1)); [arr[i],arr[j]] = [arr[j],arr[i]]; } return arr; };
+  function spread(pool, n, gap0){
+    const chosen = []; let gap = gap0;
+    while (chosen.length < n && gap >= 0){
+      let added = false;
+      for (const c of pool){ if (chosen.length >= n) break; if (used.has(key(c))) continue;
+        if (chosen.every(o => Math.abs(o.x-c.x)+Math.abs(o.y-c.y) >= gap)){ used.add(key(c)); chosen.push(c); added = true; } }
+      if (!added || chosen.length < n) gap -= 2;
+    }
+    return chosen;
+  }
+  const starPool = shuffle(cells.filter(c => c.d >= maxD*0.25)).sort((a,b) => (b.dead?1:0)-(a.dead?1:0));
+  let stars = spread(starPool, nStars, Math.max(4, Math.round(Math.sqrt(cols*rows/nStars)*2.2)));
+  if (stars.length < nStars){ for (const c of shuffle(cells.slice())){ if (stars.length >= nStars) break; if (!used.has(key(c))){ used.add(key(c)); stars.push(c); } } }
+  const portalC = cells.filter(c=>!used.has(key(c))).sort((a,b) => (b.d + (b.dead?4:0)) - (a.d + (a.dead?4:0)))[0] || cells[cells.length-1];
+  used.add(key(portalC));
+  // linh cẩu ở xa điểm xuất phát
+  const hyPool = shuffle(cells.filter(c => c.d >= Math.max(8, maxD*0.45) && !used.has(key(c))));
+  let hy = spread(hyPool, nHy, Math.max(4, Math.round((cols+rows)/2)));
+  while (hy.length < nHy){ const c = cells[cells.length - 1 - (hy.length % cells.length)]; hy.push(c); }
+  // xương
+  const bones = spread(shuffle(cells.filter(c => c.d >= 3 && !used.has(key(c)))), nBones, 6);
+  // tơ nhện
+  const webs = [];
+  const webN = Math.max(3, Math.round(cols*rows/11));
+  for (const c of shuffle(cells.filter(c => !used.has(key(c)) && c.d > 2))){ if (webs.length >= webN) break; used.add(key(c)); webs.push({x:c.x, y:c.y}); }
+  const webSet = new Set(webs.map(w => w.y*W + w.x));
+  const floorCells = cells.map(c => ({x:c.x, y:c.y}));
+  const ctr = c => ({x:(c.x+.5)*T, y:(c.y+.5)*T});
+  return { W, H, g, cols, rows, seed,
+    stars: stars.map((c,i)=>({i, ...ctr(c)})),
+    portal: ctr(portalC),
+    hySpawn: hy.map(ctr), boneItems: bones.map((c,i)=>({i, ...ctr(c), got:false})),
+    webs, webSet, floorCells, start:{x:1.5*T, y:1.5*T} };
+}
+
+/* ================= VẼ BẢN ĐỒ HANG ================= */
+function renderMap(L){
+  const cv = document.createElement('canvas');
+  cv.width = L.W*T; cv.height = L.H*T;
+  const c = cv.getContext('2d');
+  const R = rng(L.seed*7+3);
+  const wall = (x,y) => x<0||y<0||x>=L.W||y>=L.H||L.g[y*L.W+x]===1;
+  const area = cv.width*cv.height;
+  c.fillStyle = '#6b4a2f'; c.fillRect(0,0,cv.width,cv.height);
+  for (let i=0, n=Math.min(60000, area/90); i<n; i++){ c.fillStyle = R()<.5 ? 'rgba(40,24,12,.18)' : 'rgba(160,120,80,.14)'; circ(c, R()*cv.width, R()*cv.height, 0.6 + R()*2.2); }
+  for (let i=0, n=area/2600; i<n; i++){ c.fillStyle = `rgba(${120+R()*40|0},${95+R()*30|0},${70+R()*20|0},.8)`; ell(c, R()*cv.width, R()*cv.height, 2+R()*3, 1.5+R()*2, R()*3); }
+  const p = new Path2D();
+  for (let y=0; y<L.H; y++) for (let x=0; x<L.W; x++){
+    if (!wall(x,y)) continue;
+    const r = 14;
+    const tl = (!wall(x-1,y) && !wall(x,y-1)) ? r : 0, tr = (!wall(x+1,y) && !wall(x,y-1)) ? r : 0;
+    const br = (!wall(x+1,y) && !wall(x,y+1)) ? r : 0, bl = (!wall(x-1,y) && !wall(x,y+1)) ? r : 0;
+    if (p.roundRect) p.roundRect(x*T-0.5, y*T-0.5, T+1, T+1, [tl,tr,br,bl]); else p.rect(x*T-0.5, y*T-0.5, T+1, T+1);
+  }
+  c.save(); c.shadowColor = 'rgba(0,0,0,.75)'; c.shadowBlur = 22; c.shadowOffsetY = 6; c.fillStyle = '#3b2718'; c.fill(p); c.restore();
+  c.save(); c.clip(p);
+  for (let i=0, n=Math.min(25000, area/500); i<n; i++){ c.fillStyle = R()<.5 ? 'rgba(20,12,6,.35)' : 'rgba(110,78,50,.25)'; ell(c, R()*cv.width, R()*cv.height, 3+R()*9, 2+R()*5, R()*3); }
+  c.strokeStyle = 'rgba(15,8,3,.35)'; c.lineWidth = 2;
+  for (let i=0; i<cv.height/18; i++){ const y0 = R()*cv.height; c.beginPath(); c.moveTo(0, y0); for (let x=0; x<cv.width; x+=40) c.lineTo(x, y0 + Math.sin(x*0.01 + i)*6); c.stroke(); }
+  for (let y=0; y<L.H; y++) for (let x=0; x<L.W; x++){
+    if (wall(x,y) && !wall(x,y+1)){ const gr = c.createLinearGradient(0,(y+1)*T-10,0,(y+1)*T); gr.addColorStop(0,'rgba(170,120,75,0)'); gr.addColorStop(1,'rgba(170,120,75,.35)'); c.fillStyle = gr; c.fillRect(x*T,(y+1)*T-10,T,10); }
+  }
+  c.font = '800 22px "Baloo 2", Nunito, sans-serif'; c.textBaseline = 'middle';
+  c.fillStyle = 'rgba(0,0,0,.45)'; c.fillText('phát triển bởi Nayroda', T+2, T*0.5+2);
+  c.fillStyle = 'rgba(255,200,130,.55)'; c.fillText('phát triển bởi Nayroda', T, T*0.5);
+  if (L.H > 12){ // thêm chữ khắc ở đáy hang cho map to
+    c.fillStyle = 'rgba(0,0,0,.45)'; c.fillText('Nayroda', (L.W-5)*T+2, (L.H-0.5)*T+2);
+    c.fillStyle = 'rgba(255,200,130,.5)'; c.fillText('Nayroda', (L.W-5)*T, (L.H-0.5)*T);
+  }
+  c.restore();
+  for (let i=0; i<L.W*L.H/6; i++){ const x = 1+Math.floor(R()*(L.W-2)), y = 1+Math.floor(R()*(L.H-2)); if (wall(x,y)) continue; c.fillStyle = 'rgba(150,115,80,.7)'; ell(c, x*T+R()*T, y*T+R()*T, 2+R()*2.5, 1.5+R()*1.6, R()*3); }
+  c.strokeStyle = 'rgba(235,235,240,.35)'; c.lineWidth = 1;
+  for (let y=1; y<L.H-1; y++) for (let x=1; x<L.W-1; x++){
+    if (wall(x,y) || R() > 0.05) continue;
+    if (wall(x-1,y) && wall(x,y-1)) cornerWeb(c, x*T, y*T, 1, 1, 22+R()*10);
+    else if (wall(x+1,y) && wall(x,y-1)) cornerWeb(c, (x+1)*T, y*T, -1, 1, 22+R()*10);
+  }
+  for (const w of L.webs) bigWeb(c, (w.x+.5)*T, (w.y+.5)*T, R);
+  c.strokeStyle = 'rgba(255,190,110,.35)'; c.lineWidth = 3; c.setLineDash([6,6]);
+  c.beginPath(); c.arc(1.5*T, 1.5*T, 18, 0, Math.PI*2); c.stroke(); c.setLineDash([]);
+  return cv;
+}
+function cornerWeb(c, x, y, sx, sy, s){
+  c.beginPath();
+  for (let a=0; a<=4; a++){ const ang = a/4*Math.PI/2; c.moveTo(x,y); c.lineTo(x+sx*Math.cos(ang)*s, y+sy*Math.sin(ang)*s); }
+  for (let r=1; r<=3; r++){ const rr = s*r/3.3; c.moveTo(x+sx*rr, y); for (let a=1; a<=4; a++){ const ang=a/4*Math.PI/2; c.lineTo(x+sx*Math.cos(ang)*rr, y+sy*Math.sin(ang)*rr); } }
+  c.stroke();
+}
+function bigWeb(c, x, y, R){
+  c.save(); c.strokeStyle = 'rgba(240,240,248,.6)'; c.lineWidth = 1.1;
+  const n = 9, s = T*0.62;
+  c.beginPath();
+  for (let i=0; i<n; i++){ const a = i/n*Math.PI*2 + R()*0.2; c.moveTo(x,y); c.lineTo(x+Math.cos(a)*s, y+Math.sin(a)*s); }
+  for (let r=1; r<=4; r++){ const rr = s*r/4.4; for (let i=0; i<=n; i++){ const a = i/n*Math.PI*2; const px = x+Math.cos(a)*rr, py = y+Math.sin(a)*rr; i?c.lineTo(px,py):c.moveTo(px,py); } }
+  c.stroke();
+  c.fillStyle = '#1a1a1a'; circ(c, x+6, y-8, 3); circ(c, x+6, y-12, 2);
+  c.strokeStyle = '#1a1a1a'; c.lineWidth = 1;
+  c.beginPath(); for (const d of [-1,1]) for (let j=0;j<3;j++){ c.moveTo(x+6, y-8); c.lineTo(x+6+d*6, y-10+j*3); } c.stroke();
+  c.restore();
+}
+function drawBone(c, x, y, s=1, rot=0.5){
+  c.save(); c.translate(x,y); c.rotate(rot); c.scale(s,s);
+  c.fillStyle = '#f6ecd8'; c.strokeStyle = '#a89070'; c.lineWidth = 1.2;
+  c.beginPath(); c.rect(-8,-2.2,16,4.4); c.fill();
+  for (const [bx,by] of [[-8,-2.6],[-8,2.6],[8,-2.6],[8,2.6]]){ c.beginPath(); c.arc(bx,by,3.2,0,Math.PI*2); c.fill(); c.stroke(); }
+  c.beginPath(); c.rect(-8,-2.2,16,4.4); c.fill();
+  c.restore();
+}
+
+/* ================= ÂM THANH ================= */
+let AC = null, soundOn = store.get('sound', true);
+function initAudio(){ try{ if (!AC) AC = new (window.AudioContext||window.webkitAudioContext)(); if (AC.state==='suspended') AC.resume(); }catch(e){} }
+function tone(freq, dur, type='sine', vol=0.15, slide=0){
+  if (!AC || !soundOn) return;
+  try{
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, AC.currentTime);
+    if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30,freq*slide), AC.currentTime+dur);
+    g.gain.setValueAtTime(vol, AC.currentTime); g.gain.exponentialRampToValueAtTime(0.001, AC.currentTime+dur);
+    o.connect(g).connect(AC.destination); o.start(); o.stop(AC.currentTime+dur);
+  }catch(e){}
+}
+const sfx = {
+  star(){ tone(880,.12,'triangle',.18); setTimeout(()=>tone(1320,.18,'triangle',.16),90); },
+  portal(){ tone(220,.9,'sawtooth',.06,.4); tone(330,.9,'sine',.12,2); },
+  web(){ tone(160,.15,'square',.05,.7); },
+  win(){ [523,659,784,1046].forEach((f,i)=>setTimeout(()=>tone(f,.25,'triangle',.16),i*120)); },
+  click(){ tone(600,.05,'sine',.08); },
+  growl(){ tone(90,.5,'sawtooth',.09,.7); setTimeout(()=>tone(70,.4,'sawtooth',.07,.8),120); },
+  laugh(){ [0,1,2].forEach(i=>setTimeout(()=>tone(520-i*40,.09,'square',.05,1.4),i*110)); },
+  bite(){ tone(200,.15,'square',.18,.3); setTimeout(()=>tone(120,.4,'sawtooth',.14,.4),100); },
+  bone(){ tone(300,.08,'triangle',.12); setTimeout(()=>tone(450,.08,'triangle',.1),70); },
+  torch(){ tone(140,.2,'sine',.08,.5); }
+};
+function renderSoundBtn(){
+  $('btnSound').innerHTML = soundOn
+    ? '<svg viewBox="0 0 20 20"><path d="M3 7h3l4-3.5v13L6 13H3z" fill="#f6e7cf"/><path d="M13 6.5a5 5 0 010 7M15.5 4a8.5 8.5 0 010 12" stroke="#f6e7cf" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>'
+    : '<svg viewBox="0 0 20 20"><path d="M3 7h3l4-3.5v13L6 13H3z" fill="#f6e7cf"/><path d="M13 7l5 6M18 7l-5 6" stroke="#ff7a6b" stroke-width="1.8" stroke-linecap="round"/></svg>';
+}
+
+/* ================= MÀN HÌNH ================= */
+let screenId = 'welcome';
+function show(id){
+  for (const s of ['welcome','lobby','room','game']) $(s).hidden = (s !== id);
+  screenId = id;
+  if (id === 'game') resize();
+}
+
+let myName = store.get('name', '');
+let myAnimal = store.get('animal', 0);
+$('nameInput').value = myName;
+$('nameInput').addEventListener('input', e => { myName = e.target.value.trim(); store.set('name', myName); });
+function needName(){
+  myName = $('nameInput').value.trim();
+  if (!myName){ const el = $('nameInput'); el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); el.focus(); return false; }
+  return true;
+}
+const animalCanvases = [];
+ANIMALS.forEach((A, i) => {
+  const b = document.createElement('button');
+  b.className = 'animal'; b.setAttribute('aria-pressed', i===myAnimal);
+  const cv = document.createElement('canvas'); cv.width = 104; cv.height = 104;
+  const sp = document.createElement('span'); sp.textContent = A.name;
+  b.append(cv, sp);
+  b.addEventListener('click', () => { myAnimal = i; store.set('animal', i); sfx.click(); document.querySelectorAll('.animal').forEach((el,j)=>el.setAttribute('aria-pressed', j===i)); if (NET.role) netSendProfile(); });
+  $('animals').append(b);
+  animalCanvases.push(cv);
+});
+function paintIcon(cv, ai, t){ const c = cv.getContext('2d'); c.clearRect(0,0,cv.width,cv.height); drawAnimal(c, cv.width*0.44, cv.height*0.6, cv.width*0.25, ai, 1, 0, false, t||0); }
+
+const MAX_LEVEL = 100;
+let progress = store.get('progress', {max:1, best:{}});
+if (!progress || typeof progress.max !== 'number' || !progress.best) progress = {max:1, best:{}};
+progress.max = Math.max(1, Math.min(MAX_LEVEL, progress.max|0));
+function levelSpec(n){
+  n = Math.max(1, Math.min(MAX_LEVEL, n|0));
+  const cols = Math.min(40, 6 + n), rows = Math.min(24, 4 + Math.ceil(n*0.55));
+  return { cols, rows, vision: Math.max(100, 160 - n*4.5), hy: Math.min(16, 1 + Math.floor(n/3)), bones: Math.min(9, 2 + Math.floor(n/4)) };
+}
+function fmt(s){ s = Math.max(0, Math.floor(s)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
+function renderLevels(){
+  const box = $('levels'); box.innerHTML = '';
+  const cur = progress.max;
+  $('btnPlayCur').textContent = 'Chơi level ' + cur;
+  $('lvlNote').textContent = levelSpec(cur).hy + ' linh cẩu';
+  for (let n=1; n<=Math.min(MAX_LEVEL, cur+1); n++){
+    const b = document.createElement('button');
+    const locked = n > progress.max, best = progress.best[n];
+    b.className = 'lvl' + (locked ? ' locked' : '') + (best ? ' done' : '');
+    b.setAttribute('aria-label', 'Level '+n + (locked?' (đang khoá)':''));
+    if (locked) b.innerHTML = '<svg viewBox="0 0 16 16"><rect x="3" y="7" width="10" height="7" rx="1.5" fill="#bfa58a"/><path d="M5 7V5a3 3 0 016 0v2" stroke="#bfa58a" stroke-width="1.6" fill="none"/></svg>';
+    else { b.textContent = n; const sm = document.createElement('small'); sm.textContent = best ? fmt(best) : (levelSpec(n).hy + ' linh cẩu'); b.append(sm); }
+    b.addEventListener('click', () => { if (locked) return; if (!needName()) return; initAudio(); startSingle(n); });
+    box.append(b);
+  }
+}
+function setTab(room){
+  $('tabLevel').setAttribute('aria-selected', !room); $('tabRoom').setAttribute('aria-selected', room);
+  $('paneLevel').hidden = room; $('paneRoom').hidden = !room;
+}
+$('btnPlayCur').onclick = () => { if (!needName()) return; initAudio(); startSingle(progress.max); };
+$('tabLevel').onclick = () => setTab(false);
+$('tabRoom').onclick = () => setTab(true);
+
+$('btnContinue').addEventListener('click', async () => {
+  initAudio(); sfx.click();
+  renderLevels(); show('lobby');
+  try{ if (window.matchMedia('(pointer:coarse)').matches && document.documentElement.requestFullscreen){ await document.documentElement.requestFullscreen(); } }catch(e){}
+});
+const bgLevel = genLevel(18, 10, 4242, 5, 2, 0); const bgMap = renderMap(bgLevel);
+
+/* ================= TRẠNG THÁI GAME ================= */
+const cv = $('gameCanvas'), ctx = cv.getContext('2d');
+const dark = document.createElement('canvas'), dctx = dark.getContext('2d');
+let DPR = 1, VW = 0, VH = 0;
+function resize(){
+  DPR = Math.min(2, window.devicePixelRatio || 1);
+  VW = window.innerWidth; VH = window.innerHeight;
+  for (const k of [cv, dark, $('bgCanvas')]){ k.width = Math.round(VW*DPR); k.height = Math.round(VH*DPR); }
+}
+window.addEventListener('resize', resize); resize();
+
+let G = null;
+function makeHyenas(L, sleep){
+  return L.hySpawn.map((s, i) => ({ x: s.x, y: s.y, gx: s.x, gy: s.y, f: 1, m: 0, t: sleep + i*0.6, phase: 0, chaseT: 0, cool: 0, prev: -1, bone: null, offc: false }));
+}
+function newGame(L, opts){
+  return {
+    L, map: renderMap(L), mode: opts.mode, level: opts.level||0, vision: opts.vision, need: opts.need,
+    p: { x: L.start.x, y: L.start.y, face: 1, dx: 1, dy: 0, phase: 0, moving: false, slowT: 0, alive: true, inv: 0, torch: true, bones: 1 },
+    hy: [], boneItems: L.boneItems.map(b => ({...b})), activeBones: [], flying: [], got: new Set(),
+    t0: performance.now(), elapsed: 0, paused: false, done: false, dead: false, respawnT: 0,
+    portalOpen: false, portalT: 0, escaped: false, lastWebToast: 0, lastSend: 0, fieldT: 0, field: null, danger: 0
+  };
+}
+function startSingle(n){
+  const s = levelSpec(n);
+  const L = genLevel(s.cols, s.rows, freshSeed(), 5, s.hy, s.bones);
+  G = newGame(L, { mode:'single', level:n, vision:s.vision, need: 5 });
+  G.hy = makeHyenas(L, 3);
+  enterGame('Level '+n);
+}
+function enterGame(label){
+  $('hudInfo').textContent = label;
+  $('pauseOv').hidden = true; $('winOv').hidden = true; $('respawnOv').hidden = true;
+  $('moveHint').style.opacity = 1; setTimeout(()=>{ $('moveHint').style.opacity = 0; }, 6000);
+  hudCache = ''; renderHud(); renderSoundBtn(); renderActions();
+  show('game');
+  toast(`Tìm ${G.need} ngôi sao! Linh cẩu đang ngủ...`);
+}
+let hudCache = '';
+function renderHud(){
+  const n = G.got.size, hyN = G.mode === 'client' ? (G.hyNet||[]).length : G.hy.length;
+  const k = n+'|'+G.need+'|'+hyN;
+  if (k === hudCache) return; hudCache = k;
+  $('hudStars').innerHTML = STAR_SVG + `<span>${n}/${G.need}</span>`;
+  $('hudHy').innerHTML = EYE_SVG + `<span>${hyN}</span>`;
+}
+function renderActions(){
+  const p = G.p;
+  $('boneCnt').textContent = p.bones; $('btnBone').disabled = p.bones <= 0;
+  $('btnTorch').classList.toggle('off', !p.torch);
+  $('torchLbl').textContent = p.torch ? 'Tắt đuốc' : 'Bật đuốc';
+  $('torchFlame').setAttribute('fill', p.torch ? '#ffb347' : '#4a3a2a');
+}
+let toastTimer = 0;
+function toast(msg, cls){
+  const el = $('toast'); el.textContent = msg; el.className = 'toast show' + (cls ? ' '+cls : '');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>el.classList.remove('show'), 2400);
+}
+
+/* ================= ĐIỀU KHIỂN ================= */
+const keys = {};
+window.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = e.key.toLowerCase(); keys[k] = true;
+  if (screenId === 'game'){
+    if (k === 'escape' || k === 'p') togglePause();
+    if (k === 'f' || k === 'e') toggleTorch();
+    if (k === ' ' || k === 'q'){ e.preventDefault(); throwBone(); }
+  }
+});
+window.addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
+const joy = { id: null, ox: 0, oy: 0, dx: 0, dy: 0 };
+const gameEl = $('game');
+gameEl.addEventListener('pointerdown', e => {
+  if (screenId !== 'game' || G?.paused || e.target.closest('button') || e.target.closest('.overlay')) return;
+  if (joy.id !== null) return;
+  if (window.innerWidth > window.innerHeight && e.clientX > window.innerWidth*0.6) return;
+  joy.id = e.pointerId; joy.ox = e.clientX; joy.oy = e.clientY; joy.dx = joy.dy = 0;
+  const j = $('joy'); j.hidden = false; j.style.left = e.clientX+'px'; j.style.top = e.clientY+'px';
+  $('joyKnob').style.transform = 'translate(0,0)';
+  try{ gameEl.setPointerCapture(e.pointerId); }catch(_){}
+  $('moveHint').style.opacity = 0;
+});
+gameEl.addEventListener('pointermove', e => {
+  if (e.pointerId !== joy.id) return;
+  let dx = e.clientX - joy.ox, dy = e.clientY - joy.oy;
+  const m = Math.hypot(dx,dy), max = 50;
+  if (m > max){ dx *= max/m; dy *= max/m; }
+  joy.dx = dx/max; joy.dy = dy/max;
+  $('joyKnob').style.transform = `translate(${dx}px,${dy}px)`;
+});
+const endJoy = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.dx = joy.dy = 0; $('joy').hidden = true; };
+gameEl.addEventListener('pointerup', endJoy); gameEl.addEventListener('pointercancel', endJoy);
+function actBtn(el, fn){
+  el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); fn(); });
+  el.addEventListener('click', e => { if (e.detail === 0) fn(); }); // bàn phím (Enter/Space trên nút)
+}
+actBtn($('btnTorch'), toggleTorch);
+actBtn($('btnBone'), throwBone);
+
+function toggleTorch(){
+  if (!G || G.done || !G.p.alive) return;
+  G.p.torch = !G.p.torch; sfx.torch(); renderActions();
+  toast(G.p.torch ? 'Bật đuốc' : 'Tắt đuốc: đứng yên để linh cẩu không đuổi theo, đi lại thì chúng vẫn khó thấy bạn hơn');
+  netSendPos(true);
+}
+function throwBone(){
+  if (!G || G.done || !G.p.alive || G.p.bones <= 0) return;
+  const p = G.p;
+  p.bones--; sfx.bone(); renderActions();
+  // ném về hướng đang di chuyển, bay tới khi chạm tường (tối đa ~4,5 ô)
+  const dx = p.dx || p.face, dy = p.dy || 0, dl = Math.hypot(dx, dy) || 1;
+  const ux = dx/dl, uy = dy/dl;
+  let x = p.x, y = p.y;
+  for (let s = 0; s < T*4.5; s += 4){ const nx = x + ux*4, ny = y + uy*4; if (hits(nx, ny, 6)) break; x = nx; y = ny; }
+  const dist = Math.hypot(x - p.x, y - p.y);
+  G.flying.push({ x0: p.x, y0: p.y - 10, x1: x, y1: y, t: 0, dur: Math.max(0.15, dist/520) });
+  toast('Ném xương! Chạy mau!');
+}
+function updateFlying(dt){
+  for (const f of G.flying){
+    f.t += dt;
+    if (f.t >= f.dur && !f.done){
+      f.done = true;
+      if (G.mode === 'client') netSend({t:'b', x: Math.round(f.x1), y: Math.round(f.y1)});
+      else addBone(f.x1, f.y1);
+    }
+  }
+  G.flying = G.flying.filter(f => !f.done);
+}
+function addBone(x, y){
+  const tx = Math.floor(x/T), ty = Math.floor(y/T);
+  G.activeBones.push({ x, y, tx, ty, t: 9, field: bfsField(G.L, [{tx, ty, d0: 0}], 30), eaten: false });
+}
+
+/* ================= DI CHUYỂN & VA CHẠM ================= */
+const PR = 12;
+function isWall(tx, ty){ const L = G.L; return tx<0||ty<0||tx>=L.W||ty>=L.H||L.g[ty*L.W+tx]===1; }
+function hits(x, y, r=PR){
+  const x0 = Math.floor((x-r)/T), x1 = Math.floor((x+r)/T), y0 = Math.floor((y-r)/T), y1 = Math.floor((y+r)/T);
+  for (let ty=y0; ty<=y1; ty++) for (let tx=x0; tx<=x1; tx++){
+    if (!isWall(tx,ty)) continue;
+    const cx = Math.max(tx*T, Math.min(x, tx*T+T)), cy = Math.max(ty*T, Math.min(y, ty*T+T));
+    if ((x-cx)*(x-cx)+(y-cy)*(y-cy) < r*r) return true;
+  }
+  return false;
+}
+function movePlayer(dt){
+  const p = G.p;
+  let ix = 0, iy = 0;
+  if (keys['arrowleft']||keys['a']) ix -= 1;
+  if (keys['arrowright']||keys['d']) ix += 1;
+  if (keys['arrowup']||keys['w']) iy -= 1;
+  if (keys['arrowdown']||keys['s']) iy += 1;
+  if (joy.id !== null){ ix = joy.dx; iy = joy.dy; }
+  const m = Math.hypot(ix, iy);
+  if (m < 0.15){ p.moving = false; return; }
+  p.dx = ix/m; p.dy = iy/m;
+  if (m > 1){ ix /= m; iy /= m; }
+  const tx = Math.floor(p.x/T), ty = Math.floor(p.y/T);
+  if (G.L.webSet.has(ty*G.L.W+tx)){
+    p.slowT = 0.4;
+    if (performance.now() - G.lastWebToast > 4000){ G.lastWebToast = performance.now(); toast('Dính tơ nhện! Đi chậm lại'); sfx.web(); }
+  }
+  p.slowT = Math.max(0, p.slowT - dt);
+  const speed = PLAYER_SPEED * (p.slowT > 0 ? 0.5 : 1) * (p.torch ? 1 : 0.85);
+  const vx = ix*speed*dt, vy = iy*speed*dt;
+  if (Math.abs(ix) > 0.1) p.face = ix > 0 ? 1 : -1;
+  if (vx){
+    if (!hits(p.x+vx, p.y)) p.x += vx;
+    else { const d = (ty+.5)*T - p.y; if (Math.abs(d) < T*0.48 && !isWall(tx + Math.sign(vx), ty)){ const s = Math.sign(d)*Math.min(Math.abs(d), Math.abs(vx)); if (!hits(p.x, p.y+s)) p.y += s; } }
+  }
+  if (vy){
+    if (!hits(p.x, p.y+vy)) p.y += vy;
+    else { const d = (tx+.5)*T - p.x; if (Math.abs(d) < T*0.48 && !isWall(tx, ty + Math.sign(vy))){ const s = Math.sign(d)*Math.min(Math.abs(d), Math.abs(vy)); if (!hits(p.x+s, p.y)) p.x += s; } }
+  }
+  p.moving = true; p.phase += dt * 14 * (p.slowT > 0 ? 0.5 : 1);
+}
+
+/* ================= TRÍ KHÔN LINH CẨU ================= */
+// BFS theo "bậc thang": người tắt đuốc bắt đầu với khoảng cách cộng thêm => linh cẩu chỉ phát hiện khi rất gần
+function bfsField(L, sources, maxD){
+  const N = L.W*L.H, dist = new Int16Array(N).fill(-1);
+  const buckets = [];
+  for (const s of sources){
+    if (s.tx<0||s.ty<0||s.tx>=L.W||s.ty>=L.H||L.g[s.ty*L.W+s.tx]) continue;
+    (buckets[s.d0] = buckets[s.d0] || []).push(s.ty*L.W+s.tx);
+  }
+  for (let d=0; d<=maxD; d++){
+    const b = buckets[d]; if (!b) continue;
+    for (const idx of b){
+      if (dist[idx] >= 0) continue;
+      dist[idx] = d;
+      if (d === maxD) continue;
+      const x = idx % L.W, y = (idx / L.W) | 0;
+      for (const [dx,dy] of DIRS){ const nx=x+dx, ny=y+dy; if (nx<0||ny<0||nx>=L.W||ny>=L.H) continue; const ni = ny*L.W+nx; if (!L.g[ni] && dist[ni] < 0) (buckets[d+1] = buckets[d+1] || []).push(ni); }
+    }
+  }
+  return dist;
+}
+const DETECT = 8, LOSE = 13, TORCH_OFF_PENALTY = 6, CHASE_MAX = 15;
+function huntTargets(){
+  const out = [];
+  // tắt đuốc + đứng yên => ẩn mình, linh cẩu không đuổi
+  const add = (x, y, torch, inv, alive, esc, moving) => { if (alive && !esc && inv <= 0 && (torch || moving)) out.push({x, y, torch}); };
+  add(G.p.x, G.p.y, G.p.torch, G.p.inv, G.p.alive, G.escaped, G.p.moving);
+  if (G.mode === 'host') for (const o of NET.players.values()) if (o.id !== NET.myId && o.inGame) add(o.x, o.y, o.torch, o.inv||0, o.alive, o.e > 0, !!o.m);
+  return out;
+}
+function updateHyenas(dt){
+  const L = G.L;
+  const targets = huntTargets();
+  const hid = !G.p.torch && !G.p.moving && G.p.alive && !G.escaped;
+  if (hid && !G.wasHidden && G.hy.some(h => h.m === 2 && nearMe(h, 12*T))) toast('Bạn đang ẩn mình, linh cẩu mất dấu!', 'green');
+  G.wasHidden = hid;
+  G.fieldT -= dt;
+  if (G.fieldT <= 0 || !G.field){
+    G.fieldT = 0.25;
+    G.field = bfsField(L, targets.map(t => ({ tx: Math.floor(t.x/T), ty: Math.floor(t.y/T), d0: t.torch ? 0 : TORCH_OFF_PENALTY })), LOSE + TORCH_OFF_PENALTY);
+  }
+  const F = G.field;
+  for (const b of G.activeBones){ b.t -= dt; }
+  G.activeBones = G.activeBones.filter(b => b.t > 0 && !b.eaten);
+  for (const h of G.hy){
+    h.cool = Math.max(0, h.cool - dt);
+    const tx = Math.floor(h.x/T), ty = Math.floor(h.y/T), ti = ty*L.W + tx;
+    const d = F[ti];
+    if (h.m === 0 || h.m === 3 || h.m === 5 || h.m === 6){
+      h.t -= dt;
+      if (h.m === 0 && d >= 0 && d <= 2) h.t = Math.min(h.t, 0); // giật mình tỉnh dậy khi bạn đi sát
+      if (h.t <= 0){ h.m = 1; h.offc = true; if (h.cool <= 0) h.cool = 1.5; }
+      continue;
+    }
+    // xương ở gần => bỏ mọi thứ để đi gặm
+    if (h.m !== 4){
+      for (const b of G.activeBones){ if (b.eaten) continue; const bd = b.field[ti]; if (bd >= 0 && bd <= 9){ h.m = 4; h.bone = b; h.offc = true; break; } }
+    }
+    if (h.m === 4 && (!h.bone || h.bone.eaten || h.bone.t <= 0)){ h.m = 1; h.bone = null; }
+    if (h.m === 1 && d >= 0 && d <= DETECT){ h.m = 2; h.chaseT = 0; if (nearMe(h, 9*T)){ sfx.growl(); toast('Linh cẩu phát hiện bạn! Chạy đi!', 'red'); } }
+    if (h.m === 2){
+      h.chaseT += dt;
+      if (d < 0 || d > LOSE){ h.m = 1; h.offc = true; if (nearMe(h, 12*T)){ sfx.laugh(); toast('Đã cắt đuôi linh cẩu!', 'green'); } }
+      else if (h.chaseT > CHASE_MAX){ h.m = 6; h.t = 3.5; if (nearMe(h, 10*T)) toast('Linh cẩu mệt rồi, tranh thủ chạy!', 'green'); continue; }
+    }
+    // tơ nhện giữ chân linh cẩu
+    if (L.webSet.has(ti) && h.cool <= 0 && Math.abs(h.x-(tx+.5)*T) < 10 && Math.abs(h.y-(ty+.5)*T) < 10){ h.m = 3; h.t = 3; h.cool = 6; if (nearMe(h, 8*T)){ toast('Linh cẩu dính tơ nhện!', 'green'); sfx.web(); } continue; }
+    const speed = h.m === 2 ? HY_CHASE : (h.m === 4 ? HY_CHASE : HY_WANDER);
+    // đuổi thẳng khi đã ở sát mục tiêu
+    if (h.m === 2){
+      let near = null, nd = 1e9;
+      for (const t of targets){ const dd = Math.hypot(t.x-h.x, t.y-h.y); if (dd < nd){ nd = dd; near = t; } }
+      let lower = false;
+      for (const [dx,dy] of DIRS){ const nx=tx+dx, ny=ty+dy; if (!isWall(nx,ny)){ const v = F[ny*L.W+nx]; if (v >= 0 && v < d) lower = true; } }
+      if (near && !lower && nd < T*1.6){
+        const step = Math.min(nd, speed*dt), nx = h.x + (near.x-h.x)/nd*step, ny = h.y + (near.y-h.y)/nd*step;
+        if (!hits(nx, ny, 9)){ h.f = near.x >= h.x ? 1 : -1; h.x = nx; h.y = ny; h.phase += dt*16; h.offc = true; continue; }
+      }
+    }
+    if (h.offc){ h.gx = (tx+.5)*T; h.gy = (ty+.5)*T; h.offc = false; }
+    const gd = Math.hypot(h.gx-h.x, h.gy-h.y);
+    if (gd < 1.5){
+      h.x = h.gx; h.y = h.gy;
+      const cur = tx + ty*L.W;
+      if (h.m === 4 && h.bone && h.bone.tx === tx && h.bone.ty === ty){ h.m = 5; h.t = 4.5; h.bone.eaten = true; continue; }
+      const opts = [];
+      for (const [dx,dy] of DIRS){ const nx=tx+dx, ny=ty+dy; if (!isWall(nx,ny)) opts.push(ny*L.W+nx); }
+      let next = -1;
+      if (h.m === 2){ let best = d; for (const o of opts){ const v = F[o]; if (v >= 0 && v < best){ best = v; next = o; } } }
+      else if (h.m === 4){ let best = h.bone.field[cur]; for (const o of opts){ const v = h.bone.field[o]; if (v >= 0 && v < best){ best = v; next = o; } } }
+      if (next < 0){ const fw = opts.filter(o => o !== h.prev); const pool = fw.length ? fw : opts; next = pool[Math.floor(Math.random()*pool.length)]; }
+      h.prev = cur;
+      if (next >= 0){ h.gx = ((next % L.W)+.5)*T; h.gy = (((next / L.W)|0)+.5)*T; }
+    } else {
+      const step = Math.min(gd, speed*dt);
+      const vx = (h.gx-h.x)/gd, vy = (h.gy-h.y)/gd;
+      if (Math.abs(vx) > 0.2) h.f = vx > 0 ? 1 : -1;
+      h.x += vx*step; h.y += vy*step; h.phase += dt*(h.m === 1 ? 9 : 16);
+    }
+  }
+}
+function nearMe(h, r){ return G.p.alive && !G.escaped && Math.hypot(h.x-G.p.x, h.y-G.p.y) < r; }
+function hyenaList(){ return G.mode === 'client' ? (G.hyNet || []) : G.hy; }
+
+/* ================= VÒNG LẶP GAME ================= */
+function update(dt){
+  if (!G || G.paused) return;
+  if (!G.done && !G.escaped) G.elapsed = (performance.now() - G.t0)/1000;
+  $('hudTime').textContent = fmt(G.elapsed);
+  if (G.done) return;
+  const p = G.p;
+  updateFlying(dt);
+  if (G.mode !== 'client') updateHyenas(dt);
+  if (G.mode === 'client') smoothHyenas(dt);
+  if (G.mode !== 'single'){ smoothPeers(dt); if (G.mode === 'host') hostTick(); }
+  if (G.escaped){ renderHud(); return; }
+  // hồi sinh (chế độ phòng)
+  if (!p.alive){
+    G.respawnT -= dt;
+    $('respawnN').textContent = Math.max(1, Math.ceil(G.respawnT));
+    if (G.respawnT <= 0) respawn();
+    netSendPos(false); renderHud();
+    return;
+  }
+  if (G.dead) return;
+  p.inv = Math.max(0, p.inv - dt);
+  movePlayer(dt);
+  // nhặt sao
+  for (const s of G.L.stars){
+    if (G.got.has(s.i)) continue;
+    if (Math.hypot(s.x - p.x, s.y - p.y) < 28){
+      G.got.add(s.i); sfx.star();
+      if (G.mode === 'client') netSend({t:'st', i: s.i});
+      toast(`Tìm thấy ngôi sao ${G.got.size}/${G.need}`);
+    }
+  }
+  // nhặt xương
+  for (const b of G.boneItems){
+    if (b.got) continue;
+    if (Math.hypot(b.x - p.x, b.y - p.y) < 26 && p.bones < 5){ b.got = true; p.bones++; sfx.bone(); renderActions(); toast('Nhặt được khúc xương! Ném ra để dụ linh cẩu'); }
+  }
+  if (!G.portalOpen && G.got.size >= G.need){
+    G.portalOpen = true; G.portalT = 0; sfx.portal();
+    setTimeout(()=>toast('Cổng không gian đã mở! Đi theo mũi tên xanh', 'green'), 600);
+  }
+  if (G.portalOpen){
+    G.portalT += dt;
+    if (G.portalT > 0.6 && Math.hypot(G.L.portal.x - p.x, G.L.portal.y - p.y) < 26){ escape(); return; }
+  }
+  // bị cắn?
+  let danger = 0;
+  for (const h of hyenaList()){
+    const dd = Math.hypot(h.x - p.x, h.y - p.y);
+    if (h.m === 2) danger = Math.max(danger, 1 - Math.min(1, dd/(6*T)));
+    if (p.inv <= 0 && dd < 22 && (h.m === 1 || h.m === 2 || h.m === 4)){ bitten(); break; }
+  }
+  G.danger += (danger - G.danger) * Math.min(1, dt*5);
+  $('vignette').style.opacity = (G.danger*0.9).toFixed(2);
+  if (G.mode !== 'single') netSendPos(false);
+  renderHud();
+}
+function bitten(){
+  sfx.bite(); joy.id = null; $('joy').hidden = true;
+  if (G.mode === 'single'){
+    G.dead = true; G.done = true;
+    $('vignette').style.opacity = 0;
+    $('winTitle').textContent = 'Bị linh cẩu cắn!'; $('winTitle').className = 'bad';
+    $('winTime').textContent = `${G.got.size}/${G.need} sao`;
+    $('winSub').textContent = 'Phải chơi lại level này. Mẹo: tắt đuốc để trốn, ném xương để dụ, dụ chúng chạy qua tơ nhện.';
+    $('resultList').innerHTML = '';
+    const btns = $('winBtns'); btns.innerHTML = '';
+    btns.append(mkBtn('Chơi lại', 'btn', () => startSingle(G.level)));
+    btns.append(mkBtn('Về sảnh chờ', 'btn ghost', () => { G = null; renderLevels(); show('lobby'); }));
+    $('winOv').hidden = false;
+  } else {
+    G.p.alive = false; G.respawnT = 3; G.p.moving = false;
+    $('respawnOv').hidden = false; $('respawnN').textContent = 3;
+    netSendPos(true);
+  }
+}
+function respawn(){
+  const p = G.p, hs = hyenaList();
+  const cands = G.L.floorCells.map(c => ({x:(c.x+.5)*T, y:(c.y+.5)*T}))
+    .filter(c => hs.every(h => Math.hypot(h.x-c.x, h.y-c.y) > 7*T));
+  const pool = cands.length ? cands : G.L.floorCells.map(c => ({x:(c.x+.5)*T, y:(c.y+.5)*T}));
+  const c = pool[Math.floor(Math.random()*pool.length)];
+  p.x = c.x; p.y = c.y; p.alive = true; p.inv = 2.5; p.slowT = 0;
+  if (G.cam){ G.cam.x = p.x; G.cam.y = p.y; }
+  $('respawnOv').hidden = true;
+  toast('Đã hồi sinh ở chỗ mới!', 'green');
+  netSendPos(true);
+}
+function escape(){
+  sfx.win(); $('vignette').style.opacity = 0;
+  if (G.mode === 'single'){
+    G.done = true;
+    const n = G.level, tm = G.elapsed;
+    const isBest = !progress.best[n] || tm < progress.best[n];
+    if (isBest) progress.best[n] = Math.round(tm);
+    progress.max = Math.min(MAX_LEVEL, Math.max(progress.max, n+1));
+    store.set('progress', progress);
+    const finalWin = n >= MAX_LEVEL;
+    $('winTitle').textContent = finalWin ? 'Phá đảo! Bạn đã thoát khỏi mê cung!' : 'Thoát khỏi hang!'; $('winTitle').className = '';
+    $('winTime').textContent = fmt(tm);
+    $('winSub').textContent = finalWin ? `Chúc mừng! Bạn đã vượt qua cả ${MAX_LEVEL} level` + (isBest ? ' · kỷ lục mới!' : '') : `Level ${n} hoàn thành` + (isBest ? ' · kỷ lục mới!' : ` · kỷ lục ${fmt(progress.best[n])}`);
+    $('resultList').innerHTML = '';
+    const btns = $('winBtns'); btns.innerHTML = '';
+    if (!finalWin) btns.append(mkBtn('Level ' + (n+1), 'btn', () => startSingle(n+1)));
+    btns.append(mkBtn('Chơi lại', 'btn ghost', () => startSingle(n)));
+    btns.append(mkBtn('Về sảnh chờ', 'btn ghost', () => { G = null; renderLevels(); show('lobby'); }));
+    $('winOv').hidden = false;
+  } else {
+    G.escaped = true;
+    if (G.mode === 'client') netSend({t:'esc'});
+    else hostMarkEscape(NET.myId);
+    toast('Bạn đã thoát! Đang chờ cả đội...', 'green');
+  }
+}
+function mkBtn(label, cls, fn){ const b = document.createElement('button'); b.className = cls; b.textContent = label; b.onclick = () => { sfx.click(); fn(); }; return b; }
+
+function togglePause(){
+  if (!G || G.done) return;
+  if (G.mode !== 'single'){
+    $('pauseNote').textContent = 'Chế độ phòng không dừng được, game vẫn đang chạy.';
+    $('pauseOv').hidden = !$('pauseOv').hidden; return;
+  }
+  $('pauseNote').textContent = '';
+  G.paused = !G.paused;
+  if (G.paused) G.pauseAt = performance.now(); else G.t0 += performance.now() - G.pauseAt;
+  $('pauseOv').hidden = !G.paused;
+}
+$('btnPause').onclick = togglePause;
+$('btnResume').onclick = togglePause;
+$('btnQuit').onclick = () => {
+  $('pauseOv').hidden = true; $('vignette').style.opacity = 0;
+  if (G && G.mode === 'host'){ netBroadcast({t:'abort'}); G = null; hostResetGame(); show('room'); renderRoom(); }
+  else if (G && G.mode === 'client'){ netSend({t:'quit'}); G = null; show('room'); renderRoom(); }
+  else { G = null; renderLevels(); show('lobby'); }
+};
+$('btnSound').onclick = () => { soundOn = !soundOn; store.set('sound', soundOn); renderSoundBtn(); initAudio(); };
+
+/* ================= VẼ ================= */
+function drawStar(c, x, y, r, rot){
+  c.save(); c.translate(x,y); c.rotate(rot);
+  c.beginPath();
+  for (let i=0; i<10; i++){ const rr = i%2 ? r*0.45 : r; const a = i*Math.PI/5 - Math.PI/2; c.lineTo(Math.cos(a)*rr, Math.sin(a)*rr); }
+  c.closePath(); c.fillStyle = '#c9a23a'; c.fill();
+  c.strokeStyle = '#8a6a1e'; c.lineWidth = 1.5; c.stroke();
+  c.restore();
+}
+function drawPortal(c, x, y, s, t){
+  c.save(); c.translate(x, y); c.scale(s, s);
+  const g = c.createRadialGradient(0,0,4,0,0,40);
+  g.addColorStop(0,'#000'); g.addColorStop(0.45,'#03140c'); g.addColorStop(0.8,'#0f6a42'); g.addColorStop(1,'rgba(15,106,66,0)');
+  c.fillStyle = g; circ(c, 0, 0, 40); c.lineCap = 'round';
+  for (let arm=0; arm<4; arm++){
+    c.beginPath();
+    for (let i=0; i<=40; i++){ const f = i/40, a = arm*Math.PI/2 + f*Math.PI*2.4 - t*3.2, r = 34*(1-f) + 3; const px = Math.cos(a)*r, py = Math.sin(a)*r; i ? c.lineTo(px,py) : c.moveTo(px,py); }
+    c.strokeStyle = arm%2 ? 'rgba(47,211,138,.75)' : 'rgba(10,80,50,.95)'; c.lineWidth = arm%2 ? 3 : 5; c.stroke();
+  }
+  c.strokeStyle = 'rgba(47,211,138,.6)'; c.lineWidth = 3; c.beginPath(); c.arc(0,0,36 + Math.sin(t*4)*1.5,0,Math.PI*2); c.stroke();
+  c.fillStyle = '#000'; circ(c, 0, 0, 7);
+  c.restore();
+}
+function lightHole(c, x, y, r, strength=1){
+  const g = c.createRadialGradient(x, y, r*0.15, x, y, r);
+  g.addColorStop(0, `rgba(0,0,0,${strength})`); g.addColorStop(0.55, `rgba(0,0,0,${strength*0.92})`); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, Math.PI*2); c.fill();
+}
+function renderGame(t){
+  const W = cv.width, H = cv.height;
+  ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle = '#000'; ctx.fillRect(0,0,W,H);
+  if (!G) return;
+  const zoom = Math.min(Math.min(VW,VH)/(T*6.6), Math.max(VW,VH)/(T*10.5)) * DPR;
+  let cam = G.p;
+  if (G.mode !== 'single' && G.escaped){ const o = otherPlayers().find(o => !o.e); if (o) cam = o; }
+  G.cam = G.cam || {x: cam.x, y: cam.y};
+  G.cam.x += (cam.x - G.cam.x) * 0.15; G.cam.y += (cam.y - G.cam.y) * 0.15;
+  const ox = W/2 - G.cam.x*zoom, oy = H/2 - G.cam.y*zoom;
+  ctx.setTransform(zoom,0,0,zoom,ox,oy);
+  const vx0 = Math.max(0, -ox/zoom - T), vy0 = Math.max(0, -oy/zoom - T);
+  const vw = Math.min(G.map.width - vx0, W/zoom + 2*T), vh = Math.min(G.map.height - vy0, H/zoom + 2*T);
+  if (vw > 0 && vh > 0) ctx.drawImage(G.map, vx0, vy0, vw, vh, vx0, vy0, vw, vh);
+  for (const b of G.boneItems) if (!b.got) drawBone(ctx, b.x, b.y + Math.sin(t*2+b.i)*1.5, 1, 0.5);
+  const bonesShown = G.mode === 'client' ? (G.bonesNet || []) : G.activeBones;
+  for (const b of bonesShown) drawBone(ctx, b.x, b.y, 1.1, -0.3);
+  for (const f of G.flying){ const k = Math.min(1, f.t/f.dur); drawBone(ctx, f.x0 + (f.x1-f.x0)*k, f.y0 + (f.y1-f.y0)*k - Math.sin(Math.PI*k)*22, 1.1, f.t*18); }
+  for (const s of G.L.stars){ if (G.got.has(s.i)) continue; drawStar(ctx, s.x, s.y, 12, 0); }
+  let ps = 0;
+  if (G.portalOpen){ ps = Math.min(1, G.portalT/0.8); ps = 1 - Math.pow(1-ps, 3); drawPortal(ctx, G.L.portal.x, G.L.portal.y, ps, t); }
+  const hs = hyenaList();
+  for (const h of hs) drawHyena(ctx, h.x, h.y, h.f, h.phase || t*10, h.m, t);
+  const lights = [];
+  const others = G.mode !== 'single' ? otherPlayers() : [];
+  for (const o of others){
+    if (o.e || !o.alive) continue;
+    const f = drawAnimal(ctx, o.x, o.y, 15, o.a, o.face, t*12, o.moving, t, o.torch);
+    lights.push({x:f.x, y:f.y, r:(o.torch ? G.vision*0.62 : 40), s:0.95});
+  }
+  let myFlame = null;
+  if (!G.escaped && G.p.alive){
+    const blink = G.p.inv > 0 && Math.floor(t*10) % 2 === 0;
+    if (!blink || G.p.inv <= 0) myFlame = drawAnimal(ctx, G.p.x, G.p.y, 15, myAnimal, G.p.face, G.p.phase, G.p.moving, t, G.p.torch);
+    else myFlame = { x: G.p.x + G.p.face*17, y: G.p.y - 17 };
+  }
+  // bóng tối
+  dctx.setTransform(1,0,0,1,0,0); dctx.globalCompositeOperation = 'source-over';
+  dctx.clearRect(0,0,W,H); dctx.fillStyle = 'rgba(4,2,1,.985)'; dctx.fillRect(0,0,W,H);
+  dctx.globalCompositeOperation = 'destination-out';
+  dctx.setTransform(zoom,0,0,zoom,ox,oy);
+  const flick = 1 + Math.sin(t*9)*0.025 + Math.sin(t*23)*0.015;
+  if (myFlame) lightHole(dctx, myFlame.x, myFlame.y + 6, G.p.torch ? G.vision*flick : 46, G.p.torch ? 1 : 0.8);
+  else lightHole(dctx, G.cam.x, G.cam.y, G.vision*0.8, 1);
+  for (const l of lights) lightHole(dctx, l.x, l.y + 6, l.r*flick, l.s);
+  if (G.portalOpen) lightHole(dctx, G.L.portal.x, G.L.portal.y, 80*ps, 0.85);
+  ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(dark, 0, 0);
+  if (myFlame && G.p.torch){
+    ctx.globalCompositeOperation = 'lighter';
+    const fx = myFlame.x*zoom + ox, fy = myFlame.y*zoom + oy, rr = G.vision*zoom*0.9;
+    const gr = ctx.createRadialGradient(fx, fy, 0, fx, fy, rr);
+    gr.addColorStop(0, 'rgba(255,150,50,.18)'); gr.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = gr; ctx.fillRect(fx-rr, fy-rr, rr*2, rr*2);
+    ctx.globalCompositeOperation = 'source-over';
+  }
+  // mắt xanh phát sáng xuyên bóng tối
+  ctx.setTransform(zoom,0,0,zoom,ox,oy);
+  ctx.globalCompositeOperation = 'lighter';
+  for (const h of hs) drawEyes(ctx, h, t, zoom);
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.setTransform(1,0,0,1,0,0);
+  if (G.mode !== 'single'){
+    ctx.font = `800 ${13*DPR}px "Baloo 2", Nunito, sans-serif`; ctx.textAlign = 'center';
+    const tag = (name, x, y, col) => {
+      const sx = x*zoom + ox, sy = (y - 34)*zoom + oy;
+      const w = ctx.measureText(name).width + 14*DPR;
+      ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(sx-w/2, sy-11*DPR, w, 20*DPR, 10*DPR); else ctx.rect(sx-w/2, sy-11*DPR, w, 20*DPR); ctx.fill();
+      ctx.fillStyle = col; ctx.fillText(name, sx, sy + 4*DPR);
+    };
+    for (const o of others){ if (!o.e && o.alive) tag(o.n, o.x, o.y, '#f6e7cf'); }
+    if (!G.escaped && G.p.alive) tag(myName, G.p.x, G.p.y, '#ffe08a');
+  }
+  if (G.portalOpen && !G.escaped && G.p.alive){
+    const dx = G.L.portal.x - G.p.x, dy = G.L.portal.y - G.p.y, d = Math.hypot(dx, dy);
+    if (d > G.vision*0.8){
+      const a = Math.atan2(dy, dx), rr = (G.vision*0.75)*zoom;
+      const sx = G.p.x*zoom + ox + Math.cos(a)*rr, sy = G.p.y*zoom + oy + Math.sin(a)*rr;
+      ctx.save(); ctx.translate(sx, sy); ctx.rotate(a); ctx.scale(DPR, DPR);
+      ctx.fillStyle = 'rgba(47,211,138,' + (0.65 + Math.sin(t*6)*0.3) + ')';
+      ctx.beginPath(); ctx.moveTo(14,0); ctx.lineTo(-8,-10); ctx.lineTo(-3,0); ctx.lineTo(-8,10); ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+/* nền trang chào mừng */
+const bgHy = { x:0, y:0, f:1, m:2 };
+function renderBg(t){
+  const c = $('bgCanvas').getContext('2d'), W = c.canvas.width, H = c.canvas.height;
+  c.setTransform(1,0,0,1,0,0); c.fillStyle = '#000'; c.fillRect(0,0,W,H);
+  const sc = Math.max(W/bgMap.width, H/bgMap.height);
+  c.drawImage(bgMap, 0, 0, bgMap.width*sc, bgMap.height*sc);
+  const ax = W*(0.5 + Math.sin(t*0.25)*0.32), ay = H*(0.55 + Math.sin(t*0.37)*0.25);
+  const face = Math.cos(t*0.25) >= 0 ? 1 : -1;
+  const f = drawAnimal(c, ax, ay, 26*DPR, Math.floor(t/6) % ANIMALS.length, face, t*10, true, t);
+  dctx.setTransform(1,0,0,1,0,0); dctx.globalCompositeOperation = 'source-over'; dctx.clearRect(0,0,W,H);
+  dctx.fillStyle = 'rgba(4,2,1,.93)'; dctx.fillRect(0,0,W,H);
+  dctx.globalCompositeOperation = 'destination-out';
+  lightHole(dctx, f.x, f.y, Math.min(W,H)*0.33*(1+Math.sin(t*9)*0.02), 1);
+  c.drawImage(dark, 0, 0);
+  // đôi mắt linh cẩu rình trong bóng tối
+  const t2 = t - 0.9;
+  bgHy.x = (W*(0.5 + Math.sin(t2*0.25)*0.32) - face*90*DPR)/(2*DPR); bgHy.y = (H*(0.55 + Math.sin(t2*0.37)*0.25))/(2*DPR) + 6; bgHy.f = face;
+  c.save(); c.scale(2*DPR, 2*DPR); c.globalCompositeOperation = 'lighter'; drawEyes(c, bgHy, t, 1); c.restore();
+}
+
+let last = performance.now();
+function frame(now){
+  const dt = Math.min(0.05, (now - last)/1000); last = now;
+  const t = now/1000;
+  if (screenId === 'welcome') renderBg(t);
+  else if (screenId === 'lobby'){
+    paintIcon($('previewCanvas'), myAnimal, t);
+    if (Math.floor(t*4) !== frame.li){ frame.li = Math.floor(t*4); animalCanvases.forEach((k,i)=>paintIcon(k,i,t)); }
+  }
+  else if (screenId === 'room'){ if (Math.floor(t*4) !== frame.li){ frame.li = Math.floor(t*4); document.querySelectorAll('#playerList canvas').forEach(k=>paintIcon(k, +k.dataset.a, t)); } }
+  else if (screenId === 'game'){ update(dt); renderGame(t); }
+  if (screenId !== 'game' && NET.role === 'host') hostLobbyTick();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+/* ================= CHƠI QUA MẠNG (PeerJS, chủ phòng điều khiển linh cẩu) ================= */
+const NET = { level: 1, role: null, peer: null, conn: null, code: null, myId: null, players: new Map(), conns: new Map(), inGame: false, gameMeta: null, lastLobby: 0, lastState: 0 };
+const SIZES = [{c:10, r:6, h:1}, {c:12, r:7, h:2}, {c:15, r:9, h:2}];
+function scaleFor(np, mz, lv){
+  const S = SIZES[mz] || SIZES[1], f = Math.sqrt(Math.max(1, np)), k = Math.max(0, Math.min(MAX_LEVEL, lv||1) - 1);
+  return { cols: Math.min(44, Math.round((S.c + k)*f)), rows: Math.min(26, Math.round((S.r + Math.ceil(k*0.55))*f)),
+    stars: 5*np, hy: Math.min(20, S.h*np + Math.floor(k/2)), bones: Math.min(14, 2*np + 1 + Math.floor(k/4)),
+    vision: Math.max(100, 140 - k*3) };
+}
+const clean = (s, n=14) => String(s == null ? '' : s).replace(/[\u0000-\u001f]/g,'').slice(0, n);
+const num = (v, d=0) => (typeof v === 'number' && isFinite(v)) ? v : d;
+
+function peerReady(){ return typeof window.Peer === 'function'; }
+function roomErr(msg, ok){ const el = $('roomMsg'); el.textContent = msg; el.classList.toggle('ok', !!ok); }
+
+function netReset(){
+  try{ NET.conn && NET.conn.close(); }catch(e){}
+  for (const c of NET.conns.values()){ try{ c.close(); }catch(e){} }
+  try{ NET.peer && NET.peer.destroy(); }catch(e){}
+  NET.role = null; NET.peer = null; NET.conn = null; NET.code = null; NET.myId = null;
+  NET.players.clear(); NET.conns.clear(); NET.inGame = false; NET.gameMeta = null; NET.level = 1;
+}
+function netSend(msg){ if (NET.role === 'client' && NET.conn && NET.conn.open){ try{ NET.conn.send(msg); }catch(e){} } }
+function netBroadcast(msg){ for (const c of NET.conns.values()) if (c.open){ try{ c.send(msg); }catch(e){} } }
+function netSendProfile(){
+  if (NET.role === 'client') netSend({t:'hello', n: myName, a: myAnimal});
+  else if (NET.role === 'host'){ const me = NET.players.get(NET.myId); if (me){ me.n = myName; me.a = myAnimal; } hostSendLobby(); }
+}
+function netSendPos(force){
+  if (!G || G.mode === 'single') return;
+  const now = performance.now();
+  if (!force && now - G.lastSend < 70) return;
+  G.lastSend = now;
+  const p = G.p;
+  if (G.mode === 'client') netSend({t:'p', x: Math.round(p.x), y: Math.round(p.y), f: p.face, m: p.moving ? 1 : 0, al: p.alive ? 1 : 0, tc: p.torch ? 1 : 0, iv: p.inv > 0 ? 1 : 0});
+  else { const me = NET.players.get(NET.myId); if (me){ Object.assign(me, { x: p.x, y: p.y, f: p.face, m: p.moving, alive: p.alive, torch: p.torch, inv: p.inv }); } }
+}
+
+/* ---------- tạo phòng (chủ phòng) ---------- */
+$('btnCreate').onclick = () => {
+  if (!needName()) return; initAudio(); sfx.click();
+  if (!peerReady()) return roomErr('Chưa tải được thư viện kết nối. Kiểm tra mạng rồi tải lại trang.');
+  netReset(); roomErr('Đang tạo phòng...', true);
+  let tries = 0;
+  const attempt = () => {
+    const code = String(1000 + Math.floor(Math.random()*9000));
+    const peer = new Peer(PEER_PREFIX + code, { debug: 0 });
+    NET.peer = peer;
+    const to = setTimeout(() => { if (NET.peer === peer && NET.role !== 'host'){ peer.destroy(); roomErr('Máy chủ kết nối không phản hồi. Thử lại sau nhé.'); } }, 12000);
+    peer.on('open', () => {
+      clearTimeout(to);
+      NET.role = 'host'; NET.code = code; NET.myId = 'host';
+      NET.players.set('host', { id:'host', n: myName, a: myAnimal, host: true, x:0, y:0, f:1, m:false, alive:true, torch:true, inv:0, e:0, inGame:false });
+      roomErr('');
+      openRoomScreen();
+    });
+    peer.on('connection', conn => hostAccept(conn));
+    peer.on('error', err => {
+      clearTimeout(to);
+      if (err && err.type === 'unavailable-id' && tries++ < 5){ peer.destroy(); attempt(); return; }
+      if (NET.role === 'host' && err && err.type === 'peer-unavailable') return;
+      if (NET.role !== 'host') roomErr('Không tạo được phòng (' + (err && err.type || 'lỗi mạng') + ').');
+    });
+    peer.on('disconnected', () => { if (NET.role === 'host' && !peer.destroyed){ try{ peer.reconnect(); }catch(e){} } });
+  };
+  attempt();
+};
+function hostAccept(conn){
+  conn.on('open', () => {
+    if (NET.players.size >= MAX_PLAYERS){ try{ conn.send({t:'full'}); }catch(e){} setTimeout(()=>conn.close(), 300); return; }
+    NET.conns.set(conn.peer, conn);
+    NET.players.set(conn.peer, { id: conn.peer, n: 'Bạn mới', a: 0, host: false, x:0, y:0, f:1, m:false, alive:true, torch:true, inv:0, e:0, inGame:false });
+    hostSendLobby();
+  });
+  conn.on('data', d => hostOnData(conn.peer, d));
+  const drop = () => {
+    if (!NET.players.has(conn.peer)) return;
+    const pl = NET.players.get(conn.peer);
+    NET.players.delete(conn.peer); NET.conns.delete(conn.peer);
+    hostSendLobby();
+    if (G && G.mode === 'host' && pl) toast(clean(pl.n) + ' đã rời phòng');
+    if (G && G.mode === 'host') hostCheckEnd();
+  };
+  conn.on('close', drop); conn.on('error', drop);
+}
+function hostOnData(id, d){
+  const pl = NET.players.get(id); if (!pl || !d || typeof d !== 'object') return;
+  switch (d.t){
+    case 'hello': pl.n = clean(d.n) || 'Bạn mới'; pl.a = Math.abs(num(d.a)|0) % ANIMALS.length; hostSendLobby(); break;
+    case 'p':
+      if (!pl.inGame) break;
+      pl.x = num(d.x); pl.y = num(d.y); pl.f = d.f === -1 ? -1 : 1; pl.m = !!d.m; pl.alive = !!d.al; pl.torch = !!d.tc; pl.inv = d.iv ? 1 : 0;
+      break;
+    case 'st': { const i = num(d.i, -1)|0; if (G && G.mode === 'host' && i >= 0 && i < G.need && !G.got.has(i)){ G.got.add(i); toast(`${clean(pl.n)} tìm thấy 1 ngôi sao (${G.got.size}/${G.need})`); } break; }
+    case 'b': if (G && G.mode === 'host' && G.activeBones.length < 12) addBone(num(d.x), num(d.y)); break;
+    case 'esc': hostMarkEscape(id); break;
+    case 'quit': pl.inGame = false; hostCheckEnd(); break;
+  }
+}
+function hostSendLobby(){
+  const list = [...NET.players.values()].map(p => ({ id: p.id, n: p.n, a: p.a, h: p.host ? 1 : 0, g: p.inGame ? 1 : 0 }));
+  netBroadcast({ t:'lobby', list, code: NET.code, mz: +$('sizeSel').value, lv: NET.level, playing: NET.inGame ? 1 : 0 });
+  if (screenId === 'room') renderRoom();
+}
+function hostLobbyTick(){ /* giữ chỗ cho tương lai */ }
+$('sizeSel').addEventListener('change', () => { if (NET.role === 'host') hostSendLobby(); renderRoom(); });
+$('btnStart').onclick = () => {
+  sfx.click();
+  if (NET.role !== 'host') return;
+  const ids = [...NET.players.keys()];
+  const np = ids.length, mz = +$('sizeSel').value, sd = freshSeed(), lv = NET.level;
+  for (const p of NET.players.values()){ p.inGame = true; p.e = 0; p.alive = true; p.x = 1.5*T; p.y = 1.5*T; }
+  NET.inGame = true; NET.gameMeta = { sd, mz, np, lv, t0: Date.now() };
+  netBroadcast({ t:'start', sd, mz, np, lv });
+  hostSendLobby();
+  startMultiGame('host', sd, mz, np, lv);
+};
+function startMultiGame(role, sd, mz, np, lv){
+  lv = Math.max(1, Math.min(MAX_LEVEL, lv|0)); NET.level = lv;
+  const S = scaleFor(np, mz, lv);
+  const L = genLevel(S.cols, S.rows, sd, S.stars, S.hy, S.bones);
+  G = newGame(L, { mode: role, level: lv, vision: S.vision, need: S.stars });
+  if (role === 'host') G.hy = makeHyenas(L, 4);
+  G.hyNet = role === 'client' ? L.hySpawn.map(s => ({ x: s.x, y: s.y, tx: s.x, ty: s.y, f: 1, m: 0, phase: 0 })) : null;
+  enterGame(`Level ${lv} · Phòng ${NET.code} · ${np} người`);
+  netSendPos(true);
+}
+function hostTick(){
+  const now = performance.now();
+  if (now - NET.lastState < 80) return;
+  NET.lastState = now;
+  netSendPos(true);
+  const pl = [...NET.players.values()].filter(p => p.inGame).map(p => [p.id, Math.round(p.x), Math.round(p.y), p.f, p.m ? 1 : 0, p.alive ? 1 : 0, p.e > 0 ? 1 : 0, p.torch ? 1 : 0, p.n, p.a]);
+  netBroadcast({ t:'s', pl, h: G.hy.map(h => [Math.round(h.x), Math.round(h.y), h.f, h.m]), g: [...G.got], b: G.activeBones.map(b => [b.x, b.y]) });
+}
+function hostMarkEscape(id){
+  const p = NET.players.get(id); if (!p || !G || G.mode !== 'host' || p.e) return;
+  p.e = (Date.now() - NET.gameMeta.t0)/1000;
+  if (id !== NET.myId) toast(clean(p.n) + ' đã chui vào cổng!', 'green');
+  hostCheckEnd();
+}
+function hostCheckEnd(){
+  if (!G || G.mode !== 'host' || G.done) return;
+  const ps = [...NET.players.values()].filter(p => p.inGame);
+  if (!ps.length || !ps.every(p => p.e > 0)) return;
+  const res = ps.slice().sort((a,b) => a.e - b.e).map(p => [clean(p.n), p.a, Math.round(p.e), p.id]);
+  const lvDone = NET.gameMeta ? NET.gameMeta.lv : NET.level;
+  NET.level = Math.min(MAX_LEVEL, lvDone + 1);
+  netBroadcast({ t:'end', res, lv: lvDone });
+  hostResetGame();
+  showMultiResult(res, lvDone);
+}
+function hostResetGame(){ NET.inGame = false; for (const p of NET.players.values()){ p.inGame = false; p.e = 0; } hostSendLobby(); }
+
+/* ---------- vào phòng (người chơi) ---------- */
+$('codeInput').addEventListener('input', e => { e.target.value = e.target.value.replace(/\D/g,'').slice(0,4); });
+$('codeInput').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnJoin').click(); });
+$('btnJoin').onclick = () => {
+  if (!needName()) return; initAudio(); sfx.click();
+  const code = $('codeInput').value.trim();
+  if (!/^\d{4}$/.test(code)) return roomErr('Mã phòng gồm đúng 4 chữ số.');
+  if (!peerReady()) return roomErr('Chưa tải được thư viện kết nối. Kiểm tra mạng rồi tải lại trang.');
+  netReset(); roomErr('Đang vào phòng ' + code + '...', true);
+  const peer = new Peer({ debug: 0 });
+  NET.peer = peer;
+  const to = setTimeout(() => { if (NET.peer === peer && NET.role !== 'client'){ roomErr('Không kết nối được tới phòng ' + code + '. Kiểm tra lại mã.'); netReset(); } }, 12000);
+  peer.on('open', id => {
+    NET.myId = id;
+    const conn = peer.connect(PEER_PREFIX + code, { reliable: true, serialization: 'json' });
+    NET.conn = conn;
+    conn.on('open', () => {
+      clearTimeout(to);
+      NET.role = 'client'; NET.code = code;
+      conn.send({ t:'hello', n: myName, a: myAnimal });
+      roomErr(''); openRoomScreen();
+    });
+    conn.on('data', clientOnData);
+    conn.on('close', () => clientHostGone());
+    conn.on('error', () => clientHostGone());
+  });
+  peer.on('error', err => {
+    clearTimeout(to);
+    if (err && err.type === 'peer-unavailable'){ roomErr('Không tìm thấy phòng ' + code + '. Kiểm tra lại mã nhé.'); netReset(); }
+    else if (NET.role !== 'client'){ roomErr('Lỗi kết nối (' + (err && err.type || 'mạng') + ').'); netReset(); }
+  });
+};
+function clientHostGone(){
+  if (NET.role !== 'client') return;
+  netReset(); G = null; $('vignette').style.opacity = 0;
+  setTab(true); renderLevels(); show('lobby');
+  roomErr('Chủ phòng đã rời đi hoặc mất kết nối.');
+}
+function clientOnData(d){
+  if (!d || typeof d !== 'object') return;
+  switch (d.t){
+    case 'full': roomErr('Phòng đã đủ ' + MAX_PLAYERS + ' người.'); netReset(); show('lobby'); setTab(true); break;
+    case 'lobby':
+      NET.players.clear();
+      if (Array.isArray(d.list)) for (const p of d.list.slice(0, MAX_PLAYERS)) NET.players.set(clean(p.id, 64), { id: clean(p.id, 64), n: clean(p.n), a: Math.abs(num(p.a)|0) % ANIMALS.length, host: !!p.h, inGame: !!p.g });
+      $('sizeSel').value = String(Math.min(2, Math.max(0, num(d.mz, 1)|0)));
+      NET.inGame = !!d.playing;
+      NET.level = Math.max(1, Math.min(MAX_LEVEL, num(d.lv, 1)|0));
+      renderRoom(); break;
+    case 'start': {
+      const mz = Math.min(2, Math.max(0, num(d.mz,1)|0)), np = Math.min(MAX_PLAYERS, Math.max(1, num(d.np,1)|0));
+      startMultiGame('client', num(d.sd, 1) >>> 0, mz, np, Math.max(1, num(d.lv, 1)|0)); break;
+    }
+    case 's': if (G && G.mode === 'client') clientState(d); break;
+    case 'end': if (G && G.mode === 'client'){ const lv = Math.max(1, Math.min(MAX_LEVEL, num(d.lv, NET.level)|0)); NET.level = Math.min(MAX_LEVEL, lv + 1); showMultiResult(Array.isArray(d.res) ? d.res : [], lv); } break;
+    case 'abort': if (G && G.mode === 'client'){ G = null; $('vignette').style.opacity = 0; show('room'); renderRoom(); roomStatus('Chủ phòng đã dừng ván chơi.'); } break;
+  }
+}
+function clientState(d){
+  if (Array.isArray(d.g)) for (const i of d.g){ const k = num(i,-1)|0; if (k >= 0 && k < G.need) G.got.add(k); }
+  if (Array.isArray(d.h)){
+    const arr = G.hyNet;
+    d.h.forEach((v, i) => {
+      if (!Array.isArray(v)) return;
+      const prev = arr[i];
+      const nx = num(v[0]), ny = num(v[1]), m = num(v[3])|0;
+      if (!prev){ arr[i] = { x: nx, y: ny, tx: nx, ty: ny, f: v[2] === -1 ? -1 : 1, m, phase: 0 }; return; }
+      if (prev.m !== 2 && m === 2 && nearMe(prev, 9*T)){ sfx.growl(); toast('Linh cẩu phát hiện bạn! Chạy đi!', 'red'); }
+      if (prev.m === 2 && m === 1 && nearMe(prev, 12*T)){ sfx.laugh(); toast('Đã cắt đuôi linh cẩu!', 'green'); }
+      prev.tx = nx; prev.ty = ny; prev.f = v[2] === -1 ? -1 : 1; prev.m = m;
+    });
+    arr.length = Math.min(arr.length, d.h.length);
+  }
+  if (Array.isArray(d.b)) G.bonesNet = d.b.slice(0, 20).map(b => ({ x: num(b[0]), y: num(b[1]) }));
+  if (Array.isArray(d.pl)){
+    const seen = new Set();
+    for (const v of d.pl.slice(0, MAX_PLAYERS)){
+      if (!Array.isArray(v)) continue;
+      const id = clean(v[0], 64); seen.add(id);
+      if (id === NET.myId) continue;
+      let o = G.net = G.net || new Map(), q = o.get(id);
+      if (!q){ q = { x: num(v[1]), y: num(v[2]) }; o.set(id, q); }
+      Object.assign(q, { tx: num(v[1]), ty: num(v[2]), f: v[3] === -1 ? -1 : 1, m: !!v[4], alive: !!v[5], e: v[6] ? 1 : 0, torch: !!v[7], n: clean(v[8]) || 'Bạn', a: Math.abs(num(v[9])|0) % ANIMALS.length });
+    }
+    if (G.net) for (const k of [...G.net.keys()]) if (!seen.has(k)) G.net.delete(k);
+  }
+}
+function smoothHyenas(dt){
+  const k = 1 - Math.pow(0.0005, dt);
+  for (const h of G.hyNet || []){
+    const dx = h.tx - h.x, dy = h.ty - h.y;
+    if (Math.abs(dx) > 0.3) h.f = dx > 0 ? 1 : -1;
+    if (Math.hypot(dx, dy) > 3*T){ h.x = h.tx; h.y = h.ty; }
+    h.x += dx*k; h.y += dy*k;
+    h.phase = (h.phase || 0) + dt*(h.m === 2 ? 16 : 9);
+  }
+}
+function smoothPeers(dt){
+  const k = 1 - Math.pow(0.0005, dt);
+  if (G.mode === 'host'){
+    for (const p of NET.players.values()){
+      if (p.id === NET.myId) continue;
+      p.sx = p.sx == null ? p.x : p.sx + (p.x - p.sx)*k;
+      p.sy = p.sy == null ? p.y : p.sy + (p.y - p.sy)*k;
+      if (Math.hypot(p.x - p.sx, p.y - p.sy) > 3*T){ p.sx = p.x; p.sy = p.y; }
+    }
+  } else if (G.net){
+    for (const q of G.net.values()){ if (Math.hypot(q.tx-q.x, q.ty-q.y) > 3*T){ q.x = q.tx; q.y = q.ty; } q.x += (q.tx-q.x)*k; q.y += (q.ty-q.y)*k; }
+  }
+}
+function otherPlayers(){
+  const out = [];
+  if (G.mode === 'host'){
+    for (const p of NET.players.values()){ if (p.id === NET.myId || !p.inGame) continue; out.push({ x: p.sx ?? p.x, y: p.sy ?? p.y, a: p.a, face: p.f, moving: p.m, n: clean(p.n), e: p.e, alive: p.alive, torch: p.torch }); }
+  } else if (G.net){
+    for (const q of G.net.values()) out.push({ x: q.x, y: q.y, a: q.a, face: q.f, moving: q.m, n: q.n, e: q.e, alive: q.alive, torch: q.torch });
+  }
+  return out;
+}
+
+/* ---------- phòng chờ ---------- */
+function roomStatus(t){ $('roomStatus').textContent = t; }
+function openRoomScreen(){
+  $('roomCode').textContent = NET.code;
+  roomStatus(NET.role === 'host' ? 'Phòng đã mở. Gửi mã cho bạn bè nhé!' : 'Đã vào phòng.');
+  show('room'); renderRoom();
+}
+function renderRoom(){
+  if (screenId !== 'room') return;
+  const ps = [...NET.players.values()];
+  $('pCount').textContent = ps.length + '/' + MAX_PLAYERS;
+  const list = $('playerList'); list.innerHTML = '';
+  for (const p of ps){
+    const row = document.createElement('div'); row.className = 'player';
+    const k = document.createElement('canvas'); k.width = 80; k.height = 80; k.dataset.a = p.a; paintIcon(k, p.a, 0);
+    const nm = document.createElement('div'); nm.className = 'pn'; nm.textContent = clean(p.n) || 'Bạn mới';
+    row.append(k, nm);
+    if (p.host){ const pl = document.createElement('span'); pl.className = 'pill'; pl.textContent = 'Chủ phòng'; row.append(pl); }
+    if (p.id === NET.myId){ const pl = document.createElement('span'); pl.className = 'pill you'; pl.textContent = 'Bạn'; row.append(pl); }
+    if (NET.inGame && p.inGame){ const pl = document.createElement('span'); pl.className = 'pill'; pl.textContent = 'Đang chơi'; row.append(pl); }
+    list.append(row);
+  }
+  const S = scaleFor(Math.max(1, ps.length), +$('sizeSel').value, NET.level);
+  const info = $('scaleInfo'); info.innerHTML = '';
+  for (const [txt, cls] of [[`Level ${NET.level}`, ''], [`Mê cung x${Math.max(1,ps.length)} (${S.cols}×${S.rows})`, ''], [`Cần ${S.stars} sao`, ''], [`${S.hy} linh cẩu`, 'hy']]){
+    const s = document.createElement('span'); s.textContent = txt; if (cls) s.className = cls; info.append(s);
+  }
+  const amHost = NET.role === 'host';
+  $('hostCtl').hidden = !amHost; $('waitHost').hidden = amHost;
+  $('sizeSel').disabled = !amHost;
+  $('btnStart').disabled = NET.inGame;
+  $('waitHost').textContent = NET.inGame ? 'Phòng đang chơi, bạn sẽ vào ván sau.' : 'Chờ chủ phòng bắt đầu...';
+}
+$('btnLeave').onclick = () => {
+  sfx.click();
+  if (NET.role === 'host') netBroadcast({t:'abort'});
+  netReset(); G = null;
+  setTab(true); renderLevels(); show('lobby'); roomErr('');
+};
+$('btnCopy').onclick = async () => {
+  try{ await navigator.clipboard.writeText(NET.code); $('btnCopy').textContent = 'Đã chép!'; }
+  catch(e){ const sel = window.getSelection(), rg = document.createRange(); rg.selectNodeContents($('roomCode')); sel.removeAllRanges(); sel.addRange(rg); $('btnCopy').textContent = 'Đã chọn mã'; }
+  setTimeout(()=>{ $('btnCopy').textContent = 'Sao chép mã'; }, 1500);
+};
+function showMultiResult(res, lvDone){
+  if (!G) return;
+  G.done = true; $('vignette').style.opacity = 0; $('respawnOv').hidden = true;
+  const finalWin = (lvDone || 1) >= MAX_LEVEL;
+  $('winTitle').textContent = finalWin ? 'Cả đội phá đảo mê cung!' : `Cả đội qua level ${lvDone || 1}!`; $('winTitle').className = '';
+  const lastT = res.length ? num(res[res.length-1][2]) : 0;
+  $('winTime').textContent = fmt(lastT);
+  $('winSub').textContent = finalWin ? `Chúc mừng! Cả đội đã vượt qua ${MAX_LEVEL} level · thứ tự chui vào cổng` : 'Thứ tự chui vào cổng không gian';
+  const list = $('resultList'); list.innerHTML = '';
+  res.slice(0, MAX_PLAYERS).forEach((r, i) => {
+    const row = document.createElement('div'); row.className = 'player';
+    const k = document.createElement('canvas'); k.width = 80; k.height = 80; paintIcon(k, Math.abs(num(r[1])|0) % ANIMALS.length, 0);
+    const nm = document.createElement('div'); nm.className = 'pn'; nm.textContent = (i+1) + '. ' + (clean(r[0]) || 'Bạn');
+    const tm = document.createElement('span'); tm.className = 'pill' + (r[3] === NET.myId ? ' you' : ''); tm.textContent = fmt(num(r[2]));
+    row.append(k, nm, tm); list.append(row);
+  });
+  const btns = $('winBtns'); btns.innerHTML = '';
+  if (finalWin){ /* đã phá đảo, không còn level tiếp theo */ }
+  else if (NET.role === 'host') btns.append(mkBtn('Level ' + NET.level, 'btn green', () => { $('winOv').hidden = true; $('btnStart').click(); }));
+  else { const p = document.createElement('p'); p.textContent = `Chờ chủ phòng mở level ${NET.level}...`; btns.append(p); }
+  btns.append(mkBtn('Về phòng chờ', 'btn ghost', () => { G = null; show('room'); renderRoom(); }));
+  $('winOv').hidden = false;
+}
+
+window.addEventListener('beforeunload', () => { if (NET.role === 'host') netBroadcast({t:'abort'}); });
+renderSoundBtn();
+})();
+</script>
+</body>
+</html>
